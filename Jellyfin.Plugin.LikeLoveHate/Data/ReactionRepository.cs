@@ -39,6 +39,11 @@ public class ReactionRepository
         _reactions = LoadReactions();
     }
 
+    /// <summary>
+    /// Raised after changed reactions are saved. Handlers run under the lock, so they must return at once.
+    /// </summary>
+    public event EventHandler? Changed;
+
     private static string GetKey(Guid itemId, Guid userId) => $"{itemId}_{userId}";
 
     /// <summary>
@@ -248,5 +253,6 @@ public class ReactionRepository
         }
 
         _reactions = reactions;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }

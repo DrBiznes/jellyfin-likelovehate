@@ -7,11 +7,12 @@ Status as of 2026-11-28. Steps are in priority order.
 - **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage.
 - **Also on `master`:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
 - **Step 1 (polish) is done**, also part of 1.4.0.0.
+- **Step 2 (reaction collections) is done**, also part of 1.4.0.0.
 
 | Step | What | Depends on |
 |------|------|------------|
 | 1 ✓ | Polish: Love icon, keyboard and TV, icons, empty state | Nothing |
-| 2 | "Loved on this server" collection | Nothing |
+| 2 ✓ | Reaction collections ("Loved on …") | Nothing |
 | 2.5 | One **Rate** button | Step 1 icon |
 | 3 | "How was it?" prompt | Step 2.5 |
 | 4 | Reactions page | Library access checks (see step 4) |
@@ -30,19 +31,28 @@ Status as of 2026-11-28. Steps are in priority order.
 
 **Done.** Not tried on a real TV or remote, or with a screen reader. In the player, Space is Jellyfin's play/pause, so Return is what rates.
 
-## Step 2: "Loved on this server"
+## Step 2: Reaction collections
 
-A collection that updates itself from reactions.
+Collections that update themselves from reactions. Built on the server, so they also show up in apps that don't run our web script.
 
-- Built on the server, so it also shows up in apps that don't run our web script (many TV and mobile apps).
-- Update with a scheduled task, and possibly shortly after a reaction changes.
-- Investigate first: creating and maintaining a collection from a plugin on 12.4.
+- [x] **Setting:** Off, Loved (default), Loved and Hated, or Combined.
+- [x] **Rules:** Like and Love count the same. Loved needs more of them than Hates, Hated the opposite, a tie is in neither, and Combined takes anything with a reaction.
+- [x] **Names** are editable. Empty means "Loved on", "Hated on" or "Rated on" plus the server name.
+- [x] **Updates** a few seconds after reactions or settings change, at startup and daily.
+- [x] Collections the setting no longer uses are deleted. Other collections are never touched.
+- [x] Episodes count toward their series. Collections, people and playlists are left out.
+- [x] The plugin's collections have no age rating, so a user with a rating limit sees the titles they are allowed instead of losing the whole collection.
 
-To decide:
+**Done.** Tested on the 12.4 test server: each choice, renaming, restart, library scan, metadata refresh, library access and rating limits. Not tried in a TV or mobile app.
 
-- What qualifies: number of Loves, Love minus Hate, or a minimum share?
-- Do Likes count?
-- Can an admin rename it, set the threshold or turn it off?
+Worth knowing:
+
+- A collection that runs out of titles stays, empty, to keep its poster and description.
+- Uninstalling the plugin leaves the collections. Choose Off first to remove them.
+- The test server made no automatic poster for any collection, ours or hand-made.
+- Users need access to Jellyfin's Collections library to see them.
+
+Possible later: a "needs at least N people" setting.
 
 ## Step 2.5: One Rate button
 

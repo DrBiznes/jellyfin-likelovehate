@@ -8,7 +8,7 @@
 
 <body>
     <div id="LikeLoveHateConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
-        data-require="emby-input,emby-button,emby-checkbox">
+        data-require="emby-input,emby-button,emby-checkbox,emby-select">
         <!-- Jellyfin only loads what is inside this div, so styles and script live here -->
         <style>
             .llh-color-grid {
@@ -117,6 +117,31 @@
                             <input id="EnableActivityLog" name="EnableActivityLog" type="checkbox" is="emby-checkbox" />
                             <span>Log reactions to activity log</span>
                         </label>
+                    </div>
+
+                    <div class="llh-section-title">Collections</div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="CollectionMode" label="Collections made from reactions">
+                            <option value="Off">Off</option>
+                            <option value="Loved">Loved</option>
+                            <option value="LovedAndHated">Loved and Hated</option>
+                            <option value="Combined">Combined (everything rated)</option>
+                        </select>
+                        <div class="fieldDescription">
+                            Like and Love count the same. Loved holds titles with more Like and Love than Hate,
+                            Hated holds the opposite, and Combined holds any title with a reaction.
+                            Changing this choice deletes the plugin's collections it no longer uses, including any
+                            poster or description you gave them. Your own collections are never touched.
+                        </div>
+                    </div>
+                    <div class="inputContainer llh-collection-name" data-modes="Loved LovedAndHated">
+                        <input is="emby-input" type="text" id="LovedCollectionName" label="Loved collection name" />
+                    </div>
+                    <div class="inputContainer llh-collection-name" data-modes="LovedAndHated">
+                        <input is="emby-input" type="text" id="HatedCollectionName" label="Hated collection name" />
+                    </div>
+                    <div class="inputContainer llh-collection-name" data-modes="Combined">
+                        <input is="emby-input" type="text" id="RatedCollectionName" label="Combined collection name" />
                     </div>
 
                     <div class="llh-section-title">Reaction Colors</div>
@@ -237,12 +262,37 @@
                 });
             });
 
+            // Show only the names the chosen collections use
+            function showCollectionNames() {
+                var mode = document.querySelector('#CollectionMode').value;
+                document.querySelectorAll('#LikeLoveHateConfigPage .llh-collection-name').forEach(function (field) {
+                    field.classList.toggle('hide', field.getAttribute('data-modes').split(' ').indexOf(mode) === -1);
+                });
+            }
+
+            document.querySelector('#CollectionMode').addEventListener('change', showCollectionNames);
+
             // Load config
             document.querySelector('#LikeLoveHateConfigPage')
                 .addEventListener('pageshow', function () {
                     Dashboard.showLoadingMsg();
                     ApiClient.getPluginConfiguration(LikeLoveHateConfig.pluginUniqueId).then(function (config) {
                         document.querySelector('#EnableActivityLog').checked = config.EnableActivityLog;
+
+                        document.querySelector('#CollectionMode').value = config.CollectionMode;
+                        ['Loved', 'Hated', 'Rated'].forEach(function (name) {
+                            var key = name + 'CollectionName';
+                            document.querySelector('#' + key).value = config[key] || '';
+                        });
+                        showCollectionNames();
+
+                        // An empty name shows what the server will use instead
+                        ApiClient.getPublicSystemInfo().then(function (info) {
+                            ['Loved', 'Hated', 'Rated'].forEach(function (name) {
+                                document.querySelector('#' + name + 'CollectionName').placeholder =
+                                    name + ' on ' + info.ServerName;
+                            });
+                        });
 
                         ['Like', 'Love', 'Hate'].forEach(function (name) {
                             var key = name + 'Color';
@@ -264,6 +314,11 @@
                         config.LikeColor = document.querySelector('#LikeColor').value;
                         config.LoveColor = document.querySelector('#LoveColor').value;
                         config.HateColor = document.querySelector('#HateColor').value;
+                        config.CollectionMode = document.querySelector('#CollectionMode').value;
+                        ['Loved', 'Hated', 'Rated'].forEach(function (name) {
+                            var key = name + 'CollectionName';
+                            config[key] = document.querySelector('#' + key).value.trim();
+                        });
 
                         ApiClient.updatePluginConfiguration(LikeLoveHateConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);

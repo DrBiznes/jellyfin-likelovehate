@@ -13,6 +13,7 @@ A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to
 - 👥 **Community reactions** — See what other users on your server thought
 - 📊 **Aggregate counts** — Like/Love/Hate totals at a glance
 - 🔄 **Toggle behavior** — Click again to remove your reaction
+- 📚 **Collections** — A "Loved on your server" collection that updates itself from reactions
 - 📦 **JSON export** — Export all reaction data from the config page
 
 ## Requirements
@@ -78,6 +79,22 @@ All endpoints are under `/LikeLoveHate/`. Send a Jellyfin token as `Authorizatio
 In the Jellyfin dashboard under **Plugins → LikeLoveHate**:
 - **Activity logging** — Toggle whether reactions are logged to the server log
 - **Export** — Download all reaction data as a JSON file
+- **Collections** — Choose which collections are made from reactions, and name them (see below)
+
+### Collections
+
+| Setting | Collections made | A title is included when |
+|---------|------------------|--------------------------|
+| Off | None | |
+| Loved (default) | Loved | Like + Love outnumber Hate |
+| Loved and Hated | Loved, Hated | Loved as above; Hated when Hate outnumbers Like + Love |
+| Combined | Rated | It has any reaction |
+
+Leave a name empty to use "Loved on", "Hated on" or "Rated on" followed by your server's name. Collections update a few seconds after a reaction, and the **Update reaction collections** scheduled task also runs at startup and daily.
+
+- The plugin manages what is in its collections, so titles added or removed by hand are reset. Your own collections are never touched.
+- Changing the setting deletes the plugin's collections it no longer uses. Choose **Off** before uninstalling to remove them all.
+- Users see only titles they have access to, and need access to Jellyfin's Collections library.
 
 ## License
 

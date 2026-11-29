@@ -32,4 +32,24 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets the color for the Hate reaction button (hex format).
     /// </summary>
     public string HateColor { get; set; } = "#ef5350";
+
+    /// <summary>
+    /// Gets or sets which collections are built from reactions.
+    /// </summary>
+    public CollectionMode CollectionMode { get; set; } = CollectionMode.Loved;
+
+    /// <summary>
+    /// Gets or sets the loved collection's name. Empty means "Loved on" plus the server name.
+    /// </summary>
+    public string LovedCollectionName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the hated collection's name. Empty means "Hated on" plus the server name.
+    /// </summary>
+    public string HatedCollectionName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the combined collection's name. Empty means "Rated on" plus the server name.
+    /// </summary>
+    public string RatedCollectionName { get; set; } = string.Empty;
 }

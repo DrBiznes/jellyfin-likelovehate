@@ -26,6 +26,8 @@ changelog: >
 
   - New: Love has its own double-thumb icon.
 
+  - New: A "Loved on your server" collection updates itself from reactions and is on by default. In the plugin settings you can rename it, add a Hated collection, combine everything into one, or turn it off.
+
   - Improved: Keyboard and TV remote use. Focus is visible on the reaction buttons, stays within the avatar row, and the player buttons announce the selected reaction.
 
   - Fixed: Reactions follow the item being viewed or played, including the next episode.
