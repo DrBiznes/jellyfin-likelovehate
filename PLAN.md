@@ -1,0 +1,117 @@
+# LikeLoveHate roadmap
+
+Status as of 2026-11-28. Steps are in priority order.
+
+## Where we are
+
+- **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage.
+- **Also on `master`:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
+
+| Step | What | Depends on |
+|------|------|------------|
+| 1 | Polish: Love icon, keyboard and TV, icons, empty state | Nothing |
+| 2 | "Loved on this server" collection | Nothing |
+| 2.5 | One **Rate** button | Step 1 icon |
+| 3 | "How was it?" prompt | Step 2.5 |
+| 4 | Reactions page | Library access checks (see step 4) |
+| 5 | Admin and privacy features | Step 4 for anonymous mode |
+
+## Step 1: Polish
+
+- [ ] **Cleaner Love icon.** Replace the two overlapping thumbs with one drawn double-thumb icon (inline SVG). Use it in the header row, the player and the summary.
+- [ ] **Keyboard and TV use.** The theme update added focus outlines on avatars and selected state on the header buttons. Still to do:
+  - [ ] Test the TV layout with arrow keys only: item page and player.
+  - [ ] Check that focus moves in a sensible order and is always visible.
+  - [ ] Announce selected state on the player buttons too.
+- [x] **Bundled icons** (done in the theme update): uses Jellyfin's own icons, no Google Fonts.
+- [x] **Empty state** (done in the theme update): the section is hidden when there are no reactions.
+
+**Done when:** the new icon is everywhere, and rating works with a keyboard or remote alone.
+
+## Step 2: "Loved on this server"
+
+A collection that updates itself from reactions.
+
+- Built on the server, so it also shows up in apps that don't run our web script (many TV and mobile apps).
+- Update with a scheduled task, and possibly shortly after a reaction changes.
+- Investigate first: creating and maintaining a collection from a plugin on 12.4.
+
+To decide:
+
+- What qualifies: number of Loves, Love minus Hate, or a minimum share?
+- Do Likes count?
+- Can an admin rename it, set the threshold or turn it off?
+
+## Step 2.5: One Rate button
+
+Replace the three buttons with one **Rate** button that opens a small picker with Love, Like and Hate.
+
+- Use it in the item header row and in the player.
+- The button shows your current reaction.
+- Choosing the current reaction again removes it.
+- The picker must work with mouse, touch, keyboard and TV remote, and close on Escape or Back.
+- Build the picker as one reusable piece, because step 3 uses it.
+
+To decide: tooltip-style popover or a Jellyfin-style menu.
+
+## Step 3: "How was it?" prompt
+
+When a movie or episode finishes, show the step 2.5 picker.
+
+- Easy to dismiss, and never blocks the next episode.
+- Skip it if you've already rated the title.
+- Episodes currently count toward their series, so decide whether to ask after every episode, only after a season or series, or once until answered.
+- Let each user turn it off.
+- Web client only. Apps with their own interface won't show it.
+- Investigate first: a reliable way to detect that playback finished on 12.4.
+
+## Step 4: Reactions page
+
+One page added by the plugin, with two views.
+
+**Getting there**
+
+- Click anyone's name in a reaction, including your own. The page opens filtered to that person.
+- Open the page's link directly. It shows everyone's reactions, unfiltered.
+
+**On the page**
+
+- **Person view:** that person's reactions. A clear control removes the filter.
+- **Everyone view:** designed to show all reactions well, for example grouped by title with counts and avatars, with sorting and filtering by reaction type.
+- Names in both views are clickable and switch the filter.
+
+**Needed to build it**
+
+- A new endpoint that lists reactions for signed-in users, filtered by person and loaded in pages. The current full export is admin only.
+- Item titles and posters for each reaction.
+- **Library access checks before release.** Without them, the page would show titles from libraries a user can't open. This was listed under privacy (step 5), but this page can't ship safely without it.
+- Investigate first: how a plugin adds a page that non-admins can open on 12.4.
+
+To decide:
+
+- Names now appear in a tooltip on each avatar. Should clicking the avatar open the page, or should the tooltip hold a clickable name? On touch screens a tap currently shows the tooltip.
+- Should a copied link to a person view keep the filter?
+- How do people reach the page without clicking a name: a menu entry?
+
+## Step 5: Admin and privacy
+
+- [ ] Stats page: most loved, most hated, most active.
+- [ ] Anonymous mode: others see counts but not names. Decide how this affects avatars and the reactions page.
+- [ ] Library access checks everywhere else reactions are returned (built first for step 4).
+- [ ] Clean up reactions for deleted users and items.
+
+## Fix along the way
+
+- [ ] Show a message when a reaction fails to save. Today the web page shows nothing.
+- [ ] "Log reactions to activity log" is saved but never used. Make it work or remove it.
+- [ ] Before releasing 1.4.0.0: add the storage fix to the changelog in `build.yaml` and to the GitHub release notes.
+- [ ] Publishing replaces the manifest with only the newest version, so 10.x users can no longer install 1.3.1.0 from the repository.
+- [ ] 1.3.1.0 still lets anyone use the API without signing in. Decide whether to release a patched 10.x version or warn users.
+
+## Later, not scheduled
+
+- Home screen rows and poster badges
+- Optional sync between Love and Jellyfin's Favorite
+- Separate ratings for seasons and episodes
+- "People with your taste also loved…"
+- Discord or webhook notifications
