@@ -6,10 +6,11 @@ Status as of 2026-11-28. Steps are in priority order.
 
 - **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage.
 - **Also on `master`:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
+- **Step 1 (polish) is done**, also part of 1.4.0.0.
 
 | Step | What | Depends on |
 |------|------|------------|
-| 1 | Polish: Love icon, keyboard and TV, icons, empty state | Nothing |
+| 1 ✓ | Polish: Love icon, keyboard and TV, icons, empty state | Nothing |
 | 2 | "Loved on this server" collection | Nothing |
 | 2.5 | One **Rate** button | Step 1 icon |
 | 3 | "How was it?" prompt | Step 2.5 |
@@ -18,15 +19,16 @@ Status as of 2026-11-28. Steps are in priority order.
 
 ## Step 1: Polish
 
-- [ ] **Cleaner Love icon.** Replace the two overlapping thumbs with one drawn double-thumb icon (inline SVG). Use it in the header row, the player and the summary.
-- [ ] **Keyboard and TV use.** The theme update added focus outlines on avatars and selected state on the header buttons. Still to do:
-  - [ ] Test the TV layout with arrow keys only: item page and player.
-  - [ ] Check that focus moves in a sensible order and is always visible.
-  - [ ] Announce selected state on the player buttons too.
+- [x] **Cleaner Love icon.** One drawn double thumb (inline SVG) in the header row, the player and the summary.
+- [x] **Keyboard and TV use.** Tested with the TV layout and arrow keys, and with Tab on desktop:
+  - [x] Rating works from the item page and the player.
+  - [x] A selected header button stays readable when the TV focus box covers it. Left and Right stay in the avatar row, and avatar focus survives a refresh of the list.
+  - [x] Player buttons announce selected state.
+  - [x] Keyboard focus is outlined on the header and player buttons.
 - [x] **Bundled icons** (done in the theme update): uses Jellyfin's own icons, no Google Fonts.
 - [x] **Empty state** (done in the theme update): the section is hidden when there are no reactions.
 
-**Done when:** the new icon is everywhere, and rating works with a keyboard or remote alone.
+**Done.** Not tried on a real TV or remote, or with a screen reader. In the player, Space is Jellyfin's play/pause, so Return is what rates.
 
 ## Step 2: "Loved on this server"
 

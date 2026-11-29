@@ -54,6 +54,8 @@ dotnet build Jellyfin.Plugin.LikeLoveHate.sln --configuration Release
 
 The DLL will be at `Jellyfin.Plugin.LikeLoveHate/bin/Release/net10.0/Jellyfin.Plugin.LikeLoveHate.dll`.
 
+On an Apple silicon Mac, `dev/testserver.sh start` builds the plugin and runs it on a local Jellyfin test server.
+
 ## API Endpoints
 
 All endpoints are under `/LikeLoveHate/`. Send a Jellyfin token as `Authorization: MediaBrowser Token="..."`. Reactions are always saved for the user the token belongs to.

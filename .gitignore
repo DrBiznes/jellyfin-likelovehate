@@ -3,3 +3,5 @@ obj/
 .vs/
 .idea/
 artifacts
+dev/local/
+__pycache__/

@@ -24,6 +24,10 @@ changelog: >
 
   - Improved: Icons come from Jellyfin itself, so nothing is loaded from Google Fonts.
 
+  - New: Love has its own double-thumb icon.
+
+  - Improved: Keyboard and TV remote use. Focus is visible on the reaction buttons, stays within the avatar row, and the player buttons announce the selected reaction.
+
   - Fixed: Reactions follow the item being viewed or played, including the next episode.
 
   - Fixed: Detail pages no longer repeat requests continuously.

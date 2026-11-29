@@ -4,9 +4,23 @@
     // Reaction definitions (colors updated from server config)
     var REACTIONS = {
         1: { name: 'Like', icon: 'thumb_up', color: '#4fc3f7' },
-        2: { name: 'Love', icon: 'thumb_up', color: '#e040fb', double: true },
+        2: { name: 'Love', color: '#e040fb' }, // drawn below: Jellyfin's icon font has no double thumb
         3: { name: 'Hate', icon: 'thumb_down', color: '#ef5350' }
     };
+
+    // Two thumbs on the icon font's 24x24 grid: Material's thumb_up in front, and
+    // the part of a second one that shows behind it.
+    var LOVE_SVG = '<svg class="llh-love-svg" viewBox="0 0 24 24" fill="currentColor" focusable="false">' +
+        '<path transform="translate(0 6.5) scale(.75)" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>' +
+        '<path d="M16.63 1.75l.8.8c.2.2.33.49.33.79l-.02.24L17.02 7h4.73c.83 0 1.5.67 1.5 1.5V10c0 .2-.04.38-.1.55l-2.27 5.29c-.23.54-.76.91-1.38.91h-1V14c0-1.52-1.23-2.75-2.75-2.75h-3.2l.46-2.2.03-.4c0-.6-.24-1.15-.64-1.55l-.71-.41z"/>' +
+        '</svg>';
+
+    // The drawn icon sits in the same span as a font icon, so it takes the size
+    // and color Jellyfin gives its own icons
+    function getIconHTML(type, className) {
+        return '<span class="material-icons' + (className ? ' ' + className : '') + '" aria-hidden="true">' +
+            (REACTIONS[type].icon || LOVE_SVG) + '</span>';
+    }
 
     // Shared state. Reactions are cached per item; every button, count and list
     // carries the item it belongs to, so cached (hidden) pages never cross over.
@@ -71,30 +85,24 @@
         '.llh-header-btn.llh-active .detailButton-icon {',
         '    color: var(--llh-color) !important;',
         '}',
+        /* The TV layout fills the focused button with blue, which a reaction
+           color can disappear into, so a selected icon keeps a plain backing */
+        '.llh-header-btn.llh-active.show-focus:focus .detailButton-icon {',
+        '    border-radius: 50%;',
+        '    background: var(--jf-palette-background-paper, #202020);',
+        '    box-shadow: 0 0 0 0.2em var(--jf-palette-background-paper, #202020);',
+        '}',
         '@media (hover: hover) {',
         '    .llh-header-btn:hover .detailButton-icon {',
         '        color: var(--llh-color) !important;',
         '        opacity: 0.8;',
         '    }',
         '}',
-        /* Love double-icon for header */
-        '.llh-header-love {',
-        '    display: inline-flex;',
-        '    position: relative;',
-        '    width: 24px;',
-        '    height: 24px;',
-        '}',
-        '.llh-header-love .detailButton-icon {',
-        '    font-size: 18px !important;',
-        '    position: absolute !important;',
-        '}',
-        '.llh-header-love .detailButton-icon:first-child {',
-        '    top: 3px;',
-        '    left: -2px;',
-        '}',
-        '.llh-header-love .detailButton-icon:last-child {',
-        '    top: -1px;',
-        '    left: 5px;',
+        /* Drawn Love icon, one font-size square like the font icons */
+        '.llh-love-svg {',
+        '    display: block;',
+        '    width: 1em;',
+        '    height: 1em;',
         '}',
 
         /* ── Video player OSD icon buttons ───────────────────── */
@@ -111,24 +119,12 @@
         '    color: var(--llh-color) !important;',
         '    opacity: 0.85;',
         '}',
-        /* Love double-icon for OSD */
-        '.llh-osd-love {',
-        '    display: inline-flex;',
-        '    position: relative;',
-        '    width: 30px;',
-        '    height: 30px;',
-        '}',
-        '.llh-osd-love .material-icons {',
-        '    font-size: 22px !important;',
-        '    position: absolute !important;',
-        '}',
-        '.llh-osd-love .material-icons:first-child {',
-        '    top: 6px;',
-        '    left: 0;',
-        '}',
-        '.llh-osd-love .material-icons:last-child {',
-        '    top: 1px;',
-        '    left: 7px;',
+
+        /* Outside the TV layout (show-focus) Jellyfin draws no focus mark here */
+        '.llh-header-btn:focus-visible:not(.show-focus),',
+        '.llh-osd-btn:focus-visible:not(.show-focus) {',
+        '    outline: 2px solid var(--jf-palette-primary-main, #00a4dc) !important;', /* beats Jellyfin's "none" */
+        '    outline-offset: -2px;',
         '}',
 
         /* ── Detail page summary section ─────────────────────── */
@@ -158,23 +154,6 @@
         '}',
         '.llh-icon .material-icons {',
         '    font-size: 1.25em;',
-        '}',
-        '.llh-icon-love {',
-        '    position: relative;',
-        '    width: 1.5em;',
-        '    height: 1.35em;',
-        '}',
-        '.llh-icon-love .material-icons {',
-        '    position: absolute;',
-        '    font-size: 1.05em;',
-        '}',
-        '.llh-icon-love .material-icons:first-child {',
-        '    left: 0;',
-        '    bottom: 0;',
-        '}',
-        '.llh-icon-love .material-icons:last-child {',
-        '    right: 0;',
-        '    top: 0;',
         '}',
         '.llh-people {',
         '    display: flex;',
@@ -278,12 +257,9 @@
     }
 
     function createReactionIcon(reactionType) {
-        var def = REACTIONS[reactionType];
-        var icon = createElement('span', 'llh-icon' + (def.double ? ' llh-icon-love' : ''));
+        var icon = createElement('span', 'llh-icon');
         icon.setAttribute('aria-hidden', 'true');
-        for (var i = 0; i < (def.double ? 2 : 1); i++) {
-            icon.appendChild(createElement('span', 'material-icons', def.icon));
-        }
+        icon.innerHTML = getIconHTML(reactionType);
         return icon;
     }
 
@@ -340,7 +316,7 @@
         document.querySelectorAll('button' + selector).forEach(function (btn) {
             var active = Number(btn.dataset.llhType) === mine;
             btn.classList.toggle('llh-active', active);
-            if (btn.classList.contains('llh-header-btn')) btn.setAttribute('aria-pressed', active);
+            btn.setAttribute('aria-pressed', active);
         });
 
         document.querySelectorAll('.llh-container' + selector).forEach(function (section) {
@@ -384,19 +360,9 @@
     function getHeaderButtonHTML(type) {
         var def = REACTIONS[type];
 
-        var iconHTML;
-        if (def.double) {
-            iconHTML = '<span class="llh-header-love">' +
-                '<span class="material-icons detailButton-icon" aria-hidden="true">thumb_up</span>' +
-                '<span class="material-icons detailButton-icon" aria-hidden="true">thumb_up</span>' +
-                '</span>';
-        } else {
-            iconHTML = '<span class="material-icons detailButton-icon" aria-hidden="true">' + def.icon + '</span>';
-        }
-
         return '<button is="emby-button" type="button" class="button-flat detailButton llh-header-btn llh-header-' + type + '" ' +
-            'style="--llh-color:' + def.color + '" title="' + def.name + '">' +
-            '<div class="detailButton-content">' + iconHTML + '</div>' +
+            'style="--llh-color:' + def.color + '" title="' + def.name + '" aria-pressed="false">' +
+            '<div class="detailButton-content">' + getIconHTML(type, 'detailButton-icon') + '</div>' +
             '</button>';
     }
 
@@ -417,19 +383,9 @@
 
     function getOsdButtonHTML(type) {
         var def = REACTIONS[type];
-        var iconHTML;
-
-        if (def.double) {
-            iconHTML = '<span class="llh-osd-love">' +
-                '<span class="xlargePaperIconButton material-icons" aria-hidden="true">thumb_up</span>' +
-                '<span class="xlargePaperIconButton material-icons" aria-hidden="true">thumb_up</span>' +
-                '</span>';
-        } else {
-            iconHTML = '<span class="xlargePaperIconButton material-icons" aria-hidden="true">' + def.icon + '</span>';
-        }
-
         return '<button is="paper-icon-button-light" type="button" class="llh-osd-btn llh-osd-' + type + ' autoSize" ' +
-            'style="--llh-color:' + def.color + '" title="' + def.name + '">' + iconHTML + '</button>';
+            'style="--llh-color:' + def.color + '" title="' + def.name + '" aria-pressed="false">' +
+            getIconHTML(type, 'xlargePaperIconButton') + '</button>';
     }
 
     function createOsdButtons(anchor, itemId) {
@@ -451,12 +407,12 @@
 
         // Stand-in for the header row on items where Jellyfin hides it
         // (Live TV programs that are not airing right now)
-        var standIn = createElement('div', 'llh-section-buttons hide');
+        var standIn = createElement('div', 'llh-section-buttons focuscontainer-x hide');
         section.appendChild(standIn);
         addHeaderButtons(standIn, null, itemId);
 
         section.appendChild(createElement('div', 'llh-counts'));
-        section.appendChild(createElement('div', 'llh-people'));
+        section.appendChild(createElement('div', 'llh-people focuscontainer-x'));
 
         var tip = createElement('div', 'llh-tip hide');
         tip.setAttribute('aria-hidden', 'true'); // the avatar's label says the same
@@ -484,6 +440,9 @@
         var people = section.querySelector('.llh-people');
         var totals = { 1: data.likes || 0, 2: data.loves || 0, 3: data.hates || 0 };
 
+        // The avatars are rebuilt, so remember which one has keyboard or remote focus
+        var focused = people.contains(document.activeElement) ? document.activeElement.llhUserId : null;
+
         hideTip(section.querySelector('.llh-person.llh-tip-open'));
         counts.textContent = '';
         people.textContent = '';
@@ -505,6 +464,13 @@
         });
 
         updateSectionVisibility(section);
+
+        if (focused) {
+            var again = Array.from(people.children).find(function (person) {
+                return person.llhUserId === focused;
+            });
+            if (again) again.focus();
+        }
     }
 
     function createPerson(reaction) {
@@ -518,6 +484,7 @@
         person.style.setProperty('--llh-color', def.color);
         person.setAttribute('aria-label', name + ', ' + detail);
         person.llhTip = { name: name, detail: detail };
+        person.llhUserId = reaction.userId;
 
         // The initial stays unless the user's profile picture loads
         var avatar = createElement('span', 'llh-avatar', (Array.from(name.trim())[0] || '?').toUpperCase());
