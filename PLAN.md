@@ -1,12 +1,13 @@
 # LikeLoveHate roadmap
 
-Status as of 2026-11-28. Steps are in priority order.
+Status as of 2026-11-29. Steps are in priority order.
 
 ## Where we are
 
-- **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage. The latest release is v1.3.1.0.
-- **Also on `master`:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
+- **Released:** v1.4.0.0, with Jellyfin 12.4 support, API authorization and safe reaction storage. v1.3.1.0 stays listed for Jellyfin 10.x.
+- **Also in 1.4.0.0:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
 - **Steps 1 (polish) and 2 (reaction collections) are done**, also part of 1.4.0.0.
+- **Now:** testing 1.4.0.0 on a live server.
 - **Next:** step 2.5, one Rate button.
 
 | Step | What | Depends on |
@@ -118,8 +119,7 @@ To decide:
 - [ ] "Log reactions to activity log" is saved but never used. Make it work or remove it.
 - [ ] The API accepts a reaction with a missing or unknown item ID and stores it. Collections skip these.
 - [ ] Reaction buttons also appear on collection pages, but those reactions never count toward a collection. Decide whether to hide the buttons there.
-- [ ] Before releasing 1.4.0.0: copy the changelog from `build.yaml` into the GitHub release notes.
-- [ ] Before releasing 1.4.0.0: check the collections in a TV or mobile app.
+- [ ] Check the 1.4.0.0 collections in a TV or mobile app. It was released without this check.
 - [x] Publishing keeps earlier versions in the manifest, so 10.x servers can still install 1.3.1.0.
 - [ ] 1.3.1.0 still lets anyone use the API without signing in. Decide whether to release a patched 10.x version or warn users.
 
