@@ -40,7 +40,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         : base(applicationPaths, xmlSerializer)
     {
         Instance = this;
-        Tracker = new Data.ReactionRepository(applicationPaths);
+        Tracker = new Data.ReactionRepository(applicationPaths, logger);
 
         try
         {
