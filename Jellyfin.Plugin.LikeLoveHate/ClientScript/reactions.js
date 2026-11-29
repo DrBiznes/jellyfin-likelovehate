@@ -1,14 +1,6 @@
 (function () {
     'use strict';
 
-
-
-    // Load Google Material Symbols font (filled variant for active states)
-    var materialLink = document.createElement('link');
-    materialLink.rel = 'stylesheet';
-    materialLink.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0';
-    document.head.appendChild(materialLink);
-
     // Reaction definitions (colors updated from server config)
     var REACTIONS = {
         1: { name: 'Like', icon: 'thumb_up', color: '#4fc3f7' },
@@ -65,6 +57,10 @@
     var style = document.createElement('style');
     style.textContent = [
         /* ── Detail page header icon buttons ─────────────────── */
+        /* Three more buttons can push the row off both edges of a phone */
+        '.layout-mobile .mainDetailButtons {',
+        '    flex-wrap: wrap;',
+        '}',
         '.llh-header-btn {',
         '    position: relative;',
         '    transition: all 0.2s ease;',
@@ -75,9 +71,11 @@
         '.llh-header-btn.llh-active .detailButton-icon {',
         '    color: var(--llh-color) !important;',
         '}',
-        '.llh-header-btn:hover .detailButton-icon {',
-        '    color: var(--llh-color) !important;',
-        '    opacity: 0.8;',
+        '@media (hover: hover) {',
+        '    .llh-header-btn:hover .detailButton-icon {',
+        '        color: var(--llh-color) !important;',
+        '        opacity: 0.8;',
+        '    }',
         '}',
         /* Love double-icon for header */
         '.llh-header-love {',
@@ -133,189 +131,160 @@
         '    left: 7px;',
         '}',
 
-        /* ── Detail panel ────────────────────────────────────── */
+        /* ── Detail page summary section ─────────────────────── */
+        /* Colors come from Jellyfin's theme; the fallbacks are its Dark values */
         '.llh-container {',
-        '    background: rgba(0, 0, 0, 0.15);',
-        '    backdrop-filter: blur(10px);',
-        '    border-radius: 10px;',
-        '    padding: 1.5em 2em;',
-        '    margin-top: 2em;',
-        '    margin-bottom: 2em;',
-        '    border: 1px solid rgba(255, 255, 255, 0.08);',
-        '    box-sizing: border-box;',
+        '    position: relative;',
         '}',
-        '.llh-container * { box-sizing: border-box; }',
-        '.llh-header {',
-        '    font-size: 1.3em;',
-        '    font-weight: 500;',
-        '    margin-bottom: 1em;',
-        '    color: #ffffff;',
+        '.llh-section-buttons {',
         '    display: flex;',
-        '    align-items: center;',
-        '    gap: 0.5em;',
+        '    margin: 0 -0.75em;', /* line the icons up with the heading */
         '}',
-        '.llh-buttons {',
+        '.llh-counts {',
         '    display: flex;',
-        '    gap: 0.75em;',
         '    flex-wrap: wrap;',
-        '    margin-bottom: 1em;',
+        '    gap: 1.5em;',
+        '    margin: 0.5em 0 1em;',
+        '    color: var(--jf-palette-text-secondary, currentColor);',
         '}',
-        '.llh-btn {',
+        '.llh-count-item {',
         '    display: inline-flex;',
         '    align-items: center;',
         '    gap: 0.5em;',
-        '    padding: 0.6em 1.2em;',
-        '    border-radius: 8px;',
-        '    border: 2px solid rgba(255, 255, 255, 0.15);',
-        '    background: rgba(255, 255, 255, 0.05);',
-        '    color: rgba(255, 255, 255, 0.7);',
+        '}',
+        '.llh-icon {',
+        '    display: inline-flex;',
+        '    color: var(--llh-color);',
+        '}',
+        '.llh-icon .material-icons {',
+        '    font-size: 1.25em;',
+        '}',
+        '.llh-icon-love {',
+        '    position: relative;',
+        '    width: 1.5em;',
+        '    height: 1.35em;',
+        '}',
+        '.llh-icon-love .material-icons {',
+        '    position: absolute;',
+        '    font-size: 1.05em;',
+        '}',
+        '.llh-icon-love .material-icons:first-child {',
+        '    left: 0;',
+        '    bottom: 0;',
+        '}',
+        '.llh-icon-love .material-icons:last-child {',
+        '    right: 0;',
+        '    top: 0;',
+        '}',
+        '.llh-people {',
+        '    display: flex;',
+        '    flex-wrap: wrap;',
+        '    gap: 0.8em;',
+        '}',
+        '.llh-person {',
+        '    position: relative;',
+        '    width: 2.75em;',
+        '    height: 2.75em;',
+        '    margin: 0;',
+        '    padding: 0;',
+        '    border: 0;',
+        '    border-radius: 50%;',
+        '    background: none;',
+        '    color: inherit;',
+        '    font: inherit;',
         '    cursor: pointer;',
-        '    transition: all 0.2s ease;',
-        '    font-family: inherit;',
-        '    font-size: 0.95em;',
-        '    font-weight: 500;',
-        '    user-select: none;',
+        '}',
+        '.llh-person:focus {',
+        '    outline: 2px solid var(--jf-palette-primary-main, #00a4dc);',
+        '    outline-offset: 2px;',
+        '}',
+        '.llh-person:focus:not(:focus-visible) {',
         '    outline: none;',
         '}',
-        '.llh-btn:hover {',
-        '    background: rgba(255, 255, 255, 0.1);',
-        '    border-color: rgba(255, 255, 255, 0.3);',
-        '    transform: translateY(-1px);',
-        '}',
-        '.llh-btn:active {',
-        '    transform: translateY(0);',
-        '}',
-        '.llh-btn.active {',
-        '    border-color: var(--llh-color);',
-        '    background: color-mix(in srgb, var(--llh-color) 15%, transparent);',
-        '    color: var(--llh-color);',
-        '}',
-        '.llh-btn .material-symbols-outlined {',
-        '    font-size: 1.3em;',
-        '    transition: color 0.2s;',
-        '}',
-        '.llh-btn.active .material-symbols-outlined {',
-        '    color: var(--llh-color);',
-        '}',
-        '.llh-btn .llh-count {',
-        '    font-size: 0.9em;',
-        '    opacity: 0.7;',
-        '}',
-        '.llh-btn.active .llh-count {',
-        '    opacity: 1;',
-        '}',
-        '.llh-love-icon {',
-        '    display: inline-flex;',
-        '    position: relative;',
-        '    width: 1.3em;',
-        '    height: 1.3em;',
-        '}',
-        '.llh-love-icon .material-symbols-outlined {',
-        '    font-size: 1.1em !important;',
-        '    position: absolute;',
-        '}',
-        '.llh-love-icon .material-symbols-outlined:first-child {',
-        '    top: 2px;',
-        '    left: 0;',
-        '}',
-        '.llh-love-icon .material-symbols-outlined:last-child {',
-        '    top: -2px;',
-        '    left: 5px;',
-        '}',
-        '.llh-reactions-list {',
-        '    margin-top: 1em;',
-        '    padding-top: 1em;',
-        '    border-top: 1px solid rgba(255, 255, 255, 0.08);',
-        '}',
-        '.llh-reactions-title {',
-        '    font-size: 1em;',
-        '    font-weight: 600;',
-        '    color: #ffffff;',
-        '    margin-bottom: 0.75em;',
-        '}',
-        '.llh-reactions-grid {',
-        '    display: flex;',
-        '    flex-wrap: wrap;',
-        '    gap: 0.4em;',
-        '}',
-        '.llh-reaction-chip {',
-        '    display: inline-flex;',
-        '    align-items: center;',
-        '    gap: 0.4em;',
-        '    padding: 0.3em 0.65em 0.3em 0.3em;',
-        '    background: rgba(0, 0, 0, 0.18);',
-        '    border-radius: 20px;',
-        '    border: 1.5px solid var(--llh-chip-color, rgba(255, 255, 255, 0.1));',
-        '    color: #ffffff;',
-        '    font-size: 0.82em;',
-        '    transition: background 0.15s ease;',
-        '}',
-        '.llh-reaction-chip:hover {',
-        '    background: rgba(255, 255, 255, 0.06);',
-        '}',
         '.llh-avatar {',
-        '    width: 22px;',
-        '    height: 22px;',
-        '    border-radius: 50%;',
-        '    object-fit: cover;',
-        '    flex-shrink: 0;',
-        '}',
-        '.llh-avatar-fallback {',
-        '    width: 22px;',
-        '    height: 22px;',
-        '    border-radius: 50%;',
-        '    background: rgba(255, 255, 255, 0.12);',
-        '    display: inline-flex;',
+        '    display: flex;',
         '    align-items: center;',
         '    justify-content: center;',
-        '    flex-shrink: 0;',
-        '}',
-        '.llh-avatar-fallback .material-symbols-outlined {',
-        '    font-size: 14px;',
-        '    color: rgba(255, 255, 255, 0.5);',
-        '}',
-        '.llh-chip-user {',
+        '    width: 100%;',
+        '    height: 100%;',
+        '    overflow: hidden;',
+        '    border-radius: 50%;',
+        '    background: var(--jf-palette-Avatar-defaultBg, #757575);',
+        '    color: var(--jf-palette-text-primary, #fff);',
+        '    font-size: 1.1em;',
         '    font-weight: 500;',
+        '}',
+        '.llh-avatar img {',
+        '    width: 100%;',
+        '    height: 100%;',
+        '    object-fit: cover;',
+        '}',
+        '.llh-badge {',
+        '    position: absolute;',
+        '    right: -0.35em;',
+        '    bottom: -0.25em;',
+        '    display: flex;',
+        '    align-items: center;',
+        '    justify-content: center;',
+        '    width: 1.45em;',
+        '    height: 1.45em;',
+        '    border-radius: 50%;',
+        '    background: var(--jf-palette-background-paper, #202020);',
+        '}',
+        '.llh-badge .llh-icon {',
+        '    font-size: 0.65em;',
+        '}',
+        '.llh-tip {',
+        '    position: absolute;',
+        '    z-index: 1;',
+        '    box-sizing: border-box;',
+        '    max-width: 100%;',
+        '    padding: 0.5em 0.75em;',
+        '    border: 1px solid var(--jf-palette-divider, rgba(255, 255, 255, 0.12));',
+        '    border-radius: var(--jf-shape-borderRadius, 4px);',
+        '    background: var(--jf-palette-background-paper, #202020);',
+        '    color: var(--jf-palette-text-primary, #fff);',
+        '    box-shadow: var(--jf-shadows-8, 0 5px 10px rgba(0, 0, 0, 0.3));',
+        '    font-size: 0.875em;',
         '    white-space: nowrap;',
+        '    pointer-events: none;',
         '}',
-        '.llh-chip-icon .material-symbols-outlined {',
-        '    font-size: 0.95em;',
+        '.llh-tip-name {',
+        '    overflow: hidden;',
+        '    text-overflow: ellipsis;',
+        '    font-weight: 600;',
         '}',
-        '.llh-chip-label {',
-        '    color: var(--llh-chip-color);',
-        '    font-weight: 500;',
-        '    white-space: nowrap;',
+        '.llh-tip-detail {',
+        '    color: var(--jf-palette-text-secondary, currentColor);',
         '}',
-        '.llh-chip-date {',
-        '    font-size: 0.85em;',
-        '    color: rgba(255, 255, 255, 0.4);',
+        '.llh-sr-only {',
+        '    position: absolute;',
+        '    width: 1px;',
+        '    height: 1px;',
+        '    overflow: hidden;',
+        '    clip: rect(0 0 0 0);',
         '    white-space: nowrap;',
         '}'
     ].join('\n');
     document.head.appendChild(style);
 
-    // ─── Icon helpers ──────────────────────────────────────────────────────
+    // ─── DOM helpers ───────────────────────────────────────────────────────
 
-    function createMaterialIcon(iconName) {
-        var span = document.createElement('span');
-        span.className = 'material-symbols-outlined';
-        span.textContent = iconName;
-        return span;
-    }
-
-    function createLoveIcon() {
-        var container = document.createElement('span');
-        container.className = 'llh-love-icon';
-        container.appendChild(createMaterialIcon('thumb_up'));
-        container.appendChild(createMaterialIcon('thumb_up'));
-        return container;
+    function createElement(tag, className, text) {
+        var el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
     }
 
     function createReactionIcon(reactionType) {
         var def = REACTIONS[reactionType];
-        if (!def) return document.createTextNode('');
-        if (def.double) return createLoveIcon();
-        return createMaterialIcon(def.icon);
+        var icon = createElement('span', 'llh-icon' + (def.double ? ' llh-icon-love' : ''));
+        icon.setAttribute('aria-hidden', 'true');
+        for (var i = 0; i < (def.double ? 2 : 1); i++) {
+            icon.appendChild(createElement('span', 'material-icons', def.icon));
+        }
+        return icon;
     }
 
     // ─── API helpers ───────────────────────────────────────────────────────
@@ -366,21 +335,16 @@
         if (!data) return;
 
         var mine = getMyReaction(itemId);
-        var counts = { 1: data.likes || 0, 2: data.loves || 0, 3: data.hates || 0 };
         var selector = '[data-llh-item="' + itemId + '"]';
 
         document.querySelectorAll('button' + selector).forEach(function (btn) {
-            var type = Number(btn.dataset.llhType);
-            var active = type === mine;
+            var active = Number(btn.dataset.llhType) === mine;
             btn.classList.toggle('llh-active', active);
-            if (btn.classList.contains('llh-btn')) {
-                btn.classList.toggle('active', active);
-                btn.querySelector('.llh-count').textContent = counts[type] > 0 ? counts[type] : '';
-            }
+            if (btn.classList.contains('llh-header-btn')) btn.setAttribute('aria-pressed', active);
         });
 
-        document.querySelectorAll('.llh-reactions-list' + selector).forEach(function (list) {
-            renderReactionsList(list, data.reactions || []);
+        document.querySelectorAll('.llh-container' + selector).forEach(function (section) {
+            renderSummary(section, data);
         });
     }
 
@@ -436,17 +400,11 @@
             '</button>';
     }
 
-    function createHeaderButtons(page, itemId) {
-        var container = page.querySelector('.mainDetailButtons');
-        if (!container) return;
-
-        // Find the More button (three-dot menu) to insert before
-        var moreBtn = container.querySelector('.btnMoreCommands');
-
-        // Insert buttons in desired order: Love, Like, Hate
+    // Love, Like, Hate, in front of `before` or at the end of the container
+    function addHeaderButtons(container, before, itemId) {
         [2, 1, 3].forEach(function (type) {
-            if (moreBtn) {
-                moreBtn.insertAdjacentHTML('beforebegin', getHeaderButtonHTML(type));
+            if (before) {
+                before.insertAdjacentHTML('beforebegin', getHeaderButtonHTML(type));
             } else {
                 container.insertAdjacentHTML('beforeend', getHeaderButtonHTML(type));
             }
@@ -483,131 +441,151 @@
         });
     }
 
-    // ─── Detail panel (Reactions section on movie/show page) ───────────────
+    // ─── Summary section (detail page) ─────────────────────────────────────
+    // The header buttons are the controls; this only shows who reacted how.
 
     function createReactionsPanel(itemId) {
-        var container = document.createElement('div');
-        container.className = 'llh-container';
+        var section = createElement('div', 'llh-container verticalSection detailVerticalSection hide');
+        section.dataset.llhItem = itemId;
+        section.appendChild(createElement('h2', 'sectionTitle sectionTitle-cards', 'Reactions'));
 
-        // Header
-        var header = document.createElement('div');
-        header.className = 'llh-header';
-        header.textContent = 'Reactions';
-        container.appendChild(header);
+        // Stand-in for the header row on items where Jellyfin hides it
+        // (Live TV programs that are not airing right now)
+        var standIn = createElement('div', 'llh-section-buttons hide');
+        section.appendChild(standIn);
+        addHeaderButtons(standIn, null, itemId);
 
-        // Buttons row
-        var buttonsRow = document.createElement('div');
-        buttonsRow.className = 'llh-buttons';
+        section.appendChild(createElement('div', 'llh-counts'));
+        section.appendChild(createElement('div', 'llh-people'));
 
-        // Create 3 buttons
+        var tip = createElement('div', 'llh-tip hide');
+        tip.setAttribute('aria-hidden', 'true'); // the avatar's label says the same
+        tip.appendChild(createElement('div', 'llh-tip-name'));
+        tip.appendChild(createElement('div', 'llh-tip-detail'));
+        section.appendChild(tip);
+
+        return section;
+    }
+
+    // Nothing to show means no section at all, unless it has to hold the buttons.
+    // Only touches the DOM when something changes, so the observer settles.
+    function updateSectionVisibility(section) {
+        var page = section.closest('.itemDetailPage');
+        var row = page && page.querySelector('.mainDetailButtons');
+        var needsButtons = !!row && row.classList.contains('hide');
+        var hasReactions = !!section.querySelector('.llh-person');
+
+        section.querySelector('.llh-section-buttons').classList.toggle('hide', !needsButtons);
+        section.classList.toggle('hide', !needsButtons && !hasReactions);
+    }
+
+    function renderSummary(section, data) {
+        var counts = section.querySelector('.llh-counts');
+        var people = section.querySelector('.llh-people');
+        var totals = { 1: data.likes || 0, 2: data.loves || 0, 3: data.hates || 0 };
+
+        hideTip(section.querySelector('.llh-person.llh-tip-open'));
+        counts.textContent = '';
+        people.textContent = '';
+
         [2, 1, 3].forEach(function (type) {
+            if (!totals[type]) return;
             var def = REACTIONS[type];
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'llh-btn';
-            btn.style.setProperty('--llh-color', def.color);
-
-            btn.appendChild(createReactionIcon(type));
-
-            var label = document.createElement('span');
-            label.textContent = def.name;
-            btn.appendChild(label);
-
-            var count = document.createElement('span');
-            count.className = 'llh-count';
-            btn.appendChild(count);
-
-            bindReactionButton(btn, itemId, type);
-            buttonsRow.appendChild(btn);
+            var item = createElement('span', 'llh-count-item');
+            item.style.setProperty('--llh-color', def.color);
+            item.title = def.name;
+            item.appendChild(createReactionIcon(type));
+            item.appendChild(createElement('span', '', totals[type]));
+            item.appendChild(createElement('span', 'llh-sr-only', def.name));
+            counts.appendChild(item);
         });
 
-        container.appendChild(buttonsRow);
-
-        // Reactions list
-        var listSection = document.createElement('div');
-        listSection.className = 'llh-reactions-list';
-        listSection.dataset.llhItem = itemId;
-        container.appendChild(listSection);
-
-        return container;
-    }
-
-    function renderReactionsList(listSection, reactions) {
-        listSection.innerHTML = '';
-
-        if (reactions.length === 0) return;
-
-        var title = document.createElement('div');
-        title.className = 'llh-reactions-title';
-        title.textContent = 'Community Reactions';
-        listSection.appendChild(title);
-
-        var grid = document.createElement('div');
-        grid.className = 'llh-reactions-grid';
-        listSection.appendChild(grid);
-
-        reactions.forEach(function (r) {
-            var type = r.reaction || r.Reaction || 0;
-            var def = REACTIONS[type];
-            if (!def) return;
-
-            var chip = document.createElement('div');
-            chip.className = 'llh-reaction-chip';
-            chip.style.setProperty('--llh-chip-color', def.color);
-
-            // Avatar — fetched live from Jellyfin API (always in sync with profile pic)
-            var userId = r.userId || r.UserId || '';
-            if (userId) {
-                var img = document.createElement('img');
-                img.className = 'llh-avatar';
-                img.alt = '';
-                img.src = ApiClient.getUrl('Users/' + userId + '/Images/Primary', { quality: 90, maxWidth: 44 });
-                img.onerror = function () {
-                    // Replace with fallback icon on error
-                    var fallback = document.createElement('span');
-                    fallback.className = 'llh-avatar-fallback';
-                    fallback.appendChild(createMaterialIcon('person'));
-                    chip.replaceChild(fallback, img);
-                };
-                chip.appendChild(img);
-            } else {
-                var fallback = document.createElement('span');
-                fallback.className = 'llh-avatar-fallback';
-                fallback.appendChild(createMaterialIcon('person'));
-                chip.appendChild(fallback);
-            }
-
-            // Username
-            var userName = document.createElement('span');
-            userName.className = 'llh-chip-user';
-            userName.textContent = r.userName || r.UserName || 'User';
-            chip.appendChild(userName);
-
-            // Reaction icon + label
-            var iconWrap = document.createElement('span');
-            iconWrap.className = 'llh-chip-icon';
-            var icon = createReactionIcon(type);
-            icon.style.color = def.color;
-            iconWrap.appendChild(icon);
-            chip.appendChild(iconWrap);
-
-            var label = document.createElement('span');
-            label.className = 'llh-chip-label';
-            label.textContent = def.name;
-            chip.appendChild(label);
-
-            // Date
-            var timestamp = r.timestamp || r.Timestamp;
-            if (timestamp) {
-                var dateEl = document.createElement('span');
-                dateEl.className = 'llh-chip-date';
-                dateEl.textContent = new Date(timestamp).toLocaleDateString();
-                chip.appendChild(dateEl);
-            }
-
-            grid.appendChild(chip);
+        (data.reactions || []).forEach(function (reaction) {
+            if (REACTIONS[reaction.reaction]) people.appendChild(createPerson(reaction));
         });
+
+        updateSectionVisibility(section);
     }
+
+    function createPerson(reaction) {
+        var def = REACTIONS[reaction.reaction];
+        var name = reaction.userName || 'User';
+        var detail = def.name;
+        if (reaction.timestamp) detail += ' · ' + new Date(reaction.timestamp).toLocaleDateString();
+
+        var person = createElement('button', 'llh-person');
+        person.type = 'button';
+        person.style.setProperty('--llh-color', def.color);
+        person.setAttribute('aria-label', name + ', ' + detail);
+        person.llhTip = { name: name, detail: detail };
+
+        // The initial stays unless the user's profile picture loads
+        var avatar = createElement('span', 'llh-avatar', (Array.from(name.trim())[0] || '?').toUpperCase());
+        avatar.setAttribute('aria-hidden', 'true');
+        if (reaction.userId) {
+            var img = new Image();
+            img.alt = '';
+            img.onload = function () {
+                avatar.textContent = '';
+                avatar.appendChild(img);
+            };
+            img.src = ApiClient.getUserImageUrl(reaction.userId, { type: 'Primary', maxWidth: 48 });
+        }
+        person.appendChild(avatar);
+
+        var badge = createElement('span', 'llh-badge');
+        badge.appendChild(createReactionIcon(reaction.reaction));
+        person.appendChild(badge);
+
+        // Hover with a mouse, keyboard focus, or tap
+        person.addEventListener('pointerenter', function (event) {
+            if (event.pointerType === 'mouse') showTip(person);
+        });
+        person.addEventListener('pointerleave', function (event) {
+            if (event.pointerType === 'mouse') hideTip(person);
+        });
+        person.addEventListener('focus', function () { showTip(person); });
+        person.addEventListener('blur', function () { hideTip(person); });
+        // Some touch browsers do not focus a button when it is tapped
+        person.addEventListener('click', function () { showTip(person); });
+        person.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') hideTip(person);
+        });
+
+        return person;
+    }
+
+    // One tooltip per section, kept inside the section's left and right edges
+    var openPerson = null;
+
+    function showTip(person) {
+        if (openPerson !== person) hideTip(openPerson);
+        var section = person.closest('.llh-container');
+        var tip = section.querySelector('.llh-tip');
+        tip.querySelector('.llh-tip-name').textContent = person.llhTip.name;
+        tip.querySelector('.llh-tip-detail').textContent = person.llhTip.detail;
+        tip.classList.remove('hide');
+
+        var left = person.offsetLeft + (person.offsetWidth - tip.offsetWidth) / 2;
+        tip.style.left = Math.max(0, Math.min(left, section.clientWidth - tip.offsetWidth)) + 'px';
+        tip.style.top = (person.offsetTop - tip.offsetHeight - 8) + 'px';
+
+        person.classList.add('llh-tip-open');
+        openPerson = person;
+    }
+
+    function hideTip(person) {
+        if (!person || !person.classList.contains('llh-tip-open')) return;
+        person.classList.remove('llh-tip-open');
+        var section = person.closest('.llh-container');
+        if (section) section.querySelector('.llh-tip').classList.add('hide');
+        if (openPerson === person) openPerson = null;
+    }
+
+    // A tap elsewhere closes the tooltip even where it does not move focus
+    document.addEventListener('pointerdown', function (event) {
+        if (openPerson && !openPerson.contains(event.target)) hideTip(openPerson);
+    }, true);
 
     // ─── Mounting ──────────────────────────────────────────────────────────
     // Jellyfin's web client renders the item page and the video player as cached
@@ -637,7 +615,7 @@
         if (page.llhMounted !== rawId) return;
 
         page.querySelectorAll('.llh-header-btn, .llh-container').forEach(function (el) { el.remove(); });
-        createHeaderButtons(page, itemId);
+        addHeaderButtons(buttons, buttons.querySelector('.btnMoreCommands'), itemId);
         section.appendChild(createReactionsPanel(itemId));
         page.llhItemId = itemId;
         loadState(itemId);
@@ -673,6 +651,8 @@
     function sync() {
         if (!window.ApiClient || !ApiClient.getCurrentUserId()) return;
         document.querySelectorAll('.itemDetailPage:not(.hide)').forEach(mountDetail);
+        // Jellyfin shows or hides the header row once the item has loaded
+        document.querySelectorAll('.itemDetailPage:not(.hide) .llh-container').forEach(updateSectionVisibility);
         document.querySelectorAll('#videoOsdPage:not(.hide) .videoOsdBottom').forEach(mountOsd);
     }
 
