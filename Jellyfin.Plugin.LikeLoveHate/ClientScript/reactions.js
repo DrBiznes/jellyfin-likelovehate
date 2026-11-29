@@ -16,33 +16,49 @@
         3: { name: 'Hate', icon: 'thumb_down', color: '#ef5350' }
     };
 
-    // Shared state
-    var currentItemId = null;
-    var currentReaction = 0;
-    var isInjecting = false;
-    var colorsLoaded = false;
+    // Shared state. Reactions are cached per item; every button, count and list
+    // carries the item it belongs to, so cached (hidden) pages never cross over.
+    var stateByItem = {};    // itemId -> { reactions, likes, loves, hates }
+    var resolvedIds = {};    // raw item id -> Promise of the id reactions are stored under
+    var pendingClicks = {};  // itemId -> true while a reaction is being saved
+    var colorsPromise = null;
 
-    // Track all synced button sets
-    var headerButtons = {};   // { 1: element, 2: element, 3: element }
-    var osdButtons = {};      // { 1: element, 2: element, 3: element }
-    var panelButtons = {};    // { 1: { btn, count }, 2: ..., 3: ... }
+    function authHeaders() {
+        return { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
+    }
 
-    // Fetch configured colors from server
-    async function fetchColors() {
-        if (colorsLoaded) return;
-        try {
-            var response = await fetch(ApiClient.getUrl('LikeLoveHate/Colors'), {
-                headers: { 'X-Emby-Token': ApiClient.accessToken() }
-            });
-            var colors = await response.json();
-            if (colors.likeColor) REACTIONS[1].color = colors.likeColor;
-            if (colors.loveColor) REACTIONS[2].color = colors.loveColor;
-            if (colors.hateColor) REACTIONS[3].color = colors.hateColor;
-            colorsLoaded = true;
-        } catch (error) {
+    function normalizeId(id) {
+        return String(id || '').replace(/-/g, '').toLowerCase();
+    }
 
-            colorsLoaded = true;
+    // Fetch configured colors from server (once)
+    function fetchColors() {
+        if (!colorsPromise) {
+            colorsPromise = fetch(ApiClient.getUrl('LikeLoveHate/Colors'))
+                .then(function (response) { return response.json(); })
+                .then(function (colors) {
+                    if (colors.likeColor) REACTIONS[1].color = colors.likeColor;
+                    if (colors.loveColor) REACTIONS[2].color = colors.loveColor;
+                    if (colors.hateColor) REACTIONS[3].color = colors.hateColor;
+                })
+                .catch(function () { /* keep the default colors */ });
         }
+        return colorsPromise;
+    }
+
+    // Episodes share their series' reactions
+    function resolveItemId(rawId) {
+        if (!resolvedIds[rawId]) {
+            resolvedIds[rawId] = ApiClient.getItem(ApiClient.getCurrentUserId(), rawId)
+                .then(function (item) {
+                    return item.Type === 'Episode' && item.SeriesId ? item.SeriesId : rawId;
+                })
+                .catch(function () {
+                    delete resolvedIds[rawId];
+                    return rawId;
+                });
+        }
+        return resolvedIds[rawId];
     }
 
     // ─── CSS ───────────────────────────────────────────────────────────────
@@ -304,140 +320,98 @@
 
     // ─── API helpers ───────────────────────────────────────────────────────
 
-    async function fetchReactions(itemId) {
+    async function requestJson(path, method) {
+        var response = await fetch(ApiClient.getUrl(path), {
+            method: method || 'GET',
+            headers: authHeaders()
+        });
+        if (!response.ok) throw new Error(path + ' returned ' + response.status);
+        return response.json();
+    }
+
+    async function loadState(itemId) {
         try {
-            var response = await fetch(ApiClient.getUrl('LikeLoveHate/Item/' + itemId), {
-                headers: { 'X-Emby-Token': ApiClient.accessToken() }
-            });
-            return await response.json();
+            var data = await requestJson('LikeLoveHate/Item/' + itemId);
+            stateByItem[itemId] = data;
+            render(itemId);
         } catch (error) {
             console.error('[LikeLoveHate] Error loading reactions:', error);
-            return { reactions: [], likes: 0, loves: 0, hates: 0, total: 0 };
         }
     }
 
-    async function fetchMyReaction(itemId) {
-        try {
-            var userId = ApiClient.getCurrentUserId();
-            var response = await fetch(ApiClient.getUrl('LikeLoveHate/MyReaction/' + itemId + '?userId=' + userId), {
-                headers: { 'X-Emby-Token': ApiClient.accessToken() }
-            });
-            return await response.json();
-        } catch (error) {
-            console.error('[LikeLoveHate] Error loading my reaction:', error);
-            return null;
-        }
-    }
-
+    // The server takes the user from the login token
     async function sendReaction(itemId, reactionType) {
-        try {
-            var userId = ApiClient.getCurrentUserId();
-            var user = await ApiClient.getCurrentUser();
-            var userName = user ? user.Name : 'Unknown';
-            var url = ApiClient.getUrl(
-                'LikeLoveHate/React?itemId=' + itemId +
-                '&userId=' + userId +
-                '&reaction=' + reactionType +
-                '&userName=' + encodeURIComponent(userName)
-            );
-            var response = await fetch(url, {
-                method: 'POST',
-                headers: { 'X-Emby-Token': ApiClient.accessToken() }
-            });
-            return await response.json();
-        } catch (error) {
-            console.error('[LikeLoveHate] Error saving reaction:', error);
-            return { success: false, message: error.message };
-        }
+        await requestJson('LikeLoveHate/React?itemId=' + itemId + '&reaction=' + reactionType, 'POST');
     }
 
     async function removeReaction(itemId) {
-        try {
-            var userId = ApiClient.getCurrentUserId();
-            var url = ApiClient.getUrl('LikeLoveHate/Reaction?itemId=' + itemId + '&userId=' + userId);
-            var response = await fetch(url, {
-                method: 'DELETE',
-                headers: { 'X-Emby-Token': ApiClient.accessToken() }
-            });
-            return await response.json();
-        } catch (error) {
-            console.error('[LikeLoveHate] Error deleting reaction:', error);
-            return { success: false, message: error.message };
-        }
+        await requestJson('LikeLoveHate/Reaction?itemId=' + itemId, 'DELETE');
     }
 
-    // ─── Reaction click handler (shared by all locations) ──────────────────
+    // ─── State and rendering ───────────────────────────────────────────────
 
-    async function handleReactionClick(itemId, type) {
-
-        if (currentReaction === type) {
-            await removeReaction(itemId);
-            currentReaction = 0;
-        } else {
-            await sendReaction(itemId, type);
-            currentReaction = type;
-        }
-        await refreshAllUI(itemId);
-    }
-
-    // ─── Sync all button states ────────────────────────────────────────────
-
-    // ─── Sync all button states ────────────────────────────────────────────
-
-    function syncButtonStates() {
-        // Helper to update a class list based on active state
-        function updateState(el, type) {
-            if (!el) return;
-            // Handle polymer/standard buttons
-            if (currentReaction === type) {
-                el.classList.add('llh-active');
-                if (el.classList.contains('llh-btn')) el.classList.add('active'); // Panel buttons
-            } else {
-                el.classList.remove('llh-active');
-                if (el.classList.contains('llh-btn')) el.classList.remove('active');
-            }
-        }
-
-        [1, 2, 3].forEach(function (type) {
-            // 1. Header Buttons (ID-based, safe)
-            var headerBtn = document.getElementById('llh-header-' + type);
-            updateState(headerBtn, type);
-
-            // 2. OSD Buttons (ID-based, safe)
-            var osdBtn = document.getElementById('llh-osd-' + type);
-            updateState(osdBtn, type);
-
-            // 3. Panel Buttons
-            // We can find them via our panelButtons cache OR via DOM if we added IDs or predictable classes
-            // Our previous createReactionsPanel stored them in panelButtons.
-            // Let's verify if those elements are still in document.
-            var pBtn = panelButtons[type];
-            if (pBtn && pBtn.btn && document.contains(pBtn.btn)) {
-                updateState(pBtn.btn, type);
-            }
+    function getMyReaction(itemId) {
+        var data = stateByItem[itemId];
+        if (!data) return 0;
+        var userId = normalizeId(ApiClient.getCurrentUserId());
+        var mine = (data.reactions || []).find(function (r) {
+            return normalizeId(r.userId) === userId;
         });
+        return mine ? mine.reaction : 0;
     }
 
-    async function refreshAllUI(itemId) {
-        var data = await fetchReactions(itemId);
+    // Update every control on the page that belongs to this item
+    function render(itemId) {
+        var data = stateByItem[itemId];
+        if (!data) return;
+
+        var mine = getMyReaction(itemId);
         var counts = { 1: data.likes || 0, 2: data.loves || 0, 3: data.hates || 0 };
+        var selector = '[data-llh-item="' + itemId + '"]';
 
-        // Update panel button counts
-        [1, 2, 3].forEach(function (type) {
-            var b = panelButtons[type];
-            // Only update if element is still valid
-            if (b && b.count && document.contains(b.count)) {
-                b.count.textContent = counts[type] > 0 ? counts[type] : '';
+        document.querySelectorAll('button' + selector).forEach(function (btn) {
+            var type = Number(btn.dataset.llhType);
+            var active = type === mine;
+            btn.classList.toggle('llh-active', active);
+            if (btn.classList.contains('llh-btn')) {
+                btn.classList.toggle('active', active);
+                btn.querySelector('.llh-count').textContent = counts[type] > 0 ? counts[type] : '';
             }
         });
 
-        syncButtonStates();
+        document.querySelectorAll('.llh-reactions-list' + selector).forEach(function (list) {
+            renderReactionsList(list, data.reactions || []);
+        });
+    }
 
-        // Update reactions list in the panel
-        var listSection = document.getElementById('llh-reactions-list');
-        if (listSection) {
-            renderReactionsList(listSection, data.reactions || []);
+    async function onReactionClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        var itemId = event.currentTarget.dataset.llhItem;
+        var type = Number(event.currentTarget.dataset.llhType);
+        if (pendingClicks[itemId]) return;
+        pendingClicks[itemId] = true;
+
+        try {
+            if (!stateByItem[itemId]) await loadState(itemId);
+            if (getMyReaction(itemId) === type) {
+                await removeReaction(itemId);
+            } else {
+                await sendReaction(itemId, type);
+            }
+            await loadState(itemId);
+        } catch (error) {
+            console.error('[LikeLoveHate] Error saving reaction:', error);
+        } finally {
+            delete pendingClicks[itemId];
         }
+    }
+
+    function bindReactionButton(btn, itemId, type) {
+        btn.dataset.llhItem = itemId;
+        btn.dataset.llhType = type;
+        btn.addEventListener('click', onReactionClick);
     }
 
     // ─── Header buttons (detail page, next to favorite/trailer) ────────────
@@ -445,8 +419,6 @@
 
     function getHeaderButtonHTML(type) {
         var def = REACTIONS[type];
-        var activeClass = (currentReaction === type) ? ' llh-active' : '';
-        var id = 'llh-header-' + type;
 
         var iconHTML;
         if (def.double) {
@@ -458,55 +430,28 @@
             iconHTML = '<span class="material-icons detailButton-icon" aria-hidden="true">' + def.icon + '</span>';
         }
 
-        return '<button is="emby-button" type="button" class="button-flat detailButton llh-header-btn' + activeClass + '" ' +
-            'style="--llh-color:' + def.color + '" title="' + def.name + '" id="' + id + '">' +
+        return '<button is="emby-button" type="button" class="button-flat detailButton llh-header-btn llh-header-' + type + '" ' +
+            'style="--llh-color:' + def.color + '" title="' + def.name + '">' +
             '<div class="detailButton-content">' + iconHTML + '</div>' +
             '</button>';
     }
 
-    function isHeaderButtonsCreated() {
-        return document.getElementById('llh-header-1') !== null;
-    }
-
-    function createHeaderButtons(itemId) {
-        var container = document.querySelector('.mainDetailButtons');
-        if (!container) {
-            return false;
-        }
-
-        if (isHeaderButtonsCreated()) {
-            return true;
-        }
+    function createHeaderButtons(page, itemId) {
+        var container = page.querySelector('.mainDetailButtons');
+        if (!container) return;
 
         // Find the More button (three-dot menu) to insert before
         var moreBtn = container.querySelector('.btnMoreCommands');
 
         // Insert buttons in desired order: Love, Like, Hate
-        var types = [2, 1, 3];
-
-        types.forEach(function (type) {
-            var html = getHeaderButtonHTML(type);
+        [2, 1, 3].forEach(function (type) {
             if (moreBtn) {
-                moreBtn.insertAdjacentHTML('beforebegin', html);
+                moreBtn.insertAdjacentHTML('beforebegin', getHeaderButtonHTML(type));
             } else {
-                container.insertAdjacentHTML('beforeend', html);
+                container.insertAdjacentHTML('beforeend', getHeaderButtonHTML(type));
             }
+            bindReactionButton(container.querySelector('.llh-header-' + type), itemId, type);
         });
-
-        // Attach click handlers
-        [1, 2, 3].forEach(function (type) {
-            var btn = document.getElementById('llh-header-' + type);
-            if (btn) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    handleReactionClick(itemId, type);
-                });
-                headerButtons[type] = btn;
-            }
-        });
-
-
-        return true;
     }
 
     // ─── OSD buttons (video player bottom bar) ─────────────────────────────
@@ -514,100 +459,35 @@
 
     function getOsdButtonHTML(type) {
         var def = REACTIONS[type];
-        var activeClass = (currentReaction === type) ? ' llh-active' : '';
-        var id = 'llh-osd-' + type;
+        var iconHTML;
 
         if (def.double) {
-            return '<button is="paper-icon-button-light" class="llh-osd-btn autoSize' + activeClass + '" ' +
-                'style="--llh-color:' + def.color + '" title="' + def.name + '" id="' + id + '">' +
-                '<span class="llh-osd-love">' +
+            iconHTML = '<span class="llh-osd-love">' +
                 '<span class="xlargePaperIconButton material-icons" aria-hidden="true">thumb_up</span>' +
                 '<span class="xlargePaperIconButton material-icons" aria-hidden="true">thumb_up</span>' +
-                '</span></button>';
+                '</span>';
+        } else {
+            iconHTML = '<span class="xlargePaperIconButton material-icons" aria-hidden="true">' + def.icon + '</span>';
         }
 
-        return '<button is="paper-icon-button-light" class="llh-osd-btn autoSize' + activeClass + '" ' +
-            'style="--llh-color:' + def.color + '" title="' + def.name + '" id="' + id + '">' +
-            '<span class="xlargePaperIconButton material-icons" aria-hidden="true">' + def.icon + '</span>' +
-            '</button>';
+        return '<button is="paper-icon-button-light" type="button" class="llh-osd-btn llh-osd-' + type + ' autoSize" ' +
+            'style="--llh-color:' + def.color + '" title="' + def.name + '">' + iconHTML + '</button>';
     }
 
-    function isOsdButtonsCreated() {
-        return document.getElementById('llh-osd-1') !== null;
-    }
-
-    function createOsdButtons(itemId) {
-
-        // Look specifically in the videoOsdBottom area
-        var videoOsd = document.querySelector('.videoOsdBottom');
-        if (!videoOsd) {
-            return false;
-        }
-
-        var buttonsContainer = videoOsd.querySelector('.buttons');
-        if (!buttonsContainer) {
-            return false;
-        }
-
-        if (isOsdButtonsCreated()) {
-            return true;
-        }
-
-
-
-        // Find the favorite button to insert after
-        var insertAfterElement = null;
-        var children = Array.from(buttonsContainer.children);
-
-        // Try various anchors in order of preference
-        var anchorSelectors = ['.btnUserRating', '.osdTimeText', '.btnSubtitles', '.btnAudio'];
-        for (var i = 0; i < anchorSelectors.length; i++) {
-            insertAfterElement = buttonsContainer.querySelector(anchorSelectors[i]);
-            if (insertAfterElement) {
-                break;
-            }
-        }
-
-        if (!insertAfterElement) {
-            // Fallback: use the last child
-            insertAfterElement = buttonsContainer.lastElementChild;
-        }
-
-        if (!insertAfterElement) {
-            return false;
-        }
-
-        // Insert buttons in reverse desired order since afterend stacks them
+    function createOsdButtons(anchor, itemId) {
+        // Insert after the favorite button in reverse order, since afterend stacks them.
         // Desired visual order: Love, Like, Hate
-        var types = [3, 1, 2];
-
-        types.forEach(function (type) {
-            insertAfterElement.insertAdjacentHTML('afterend', getOsdButtonHTML(type));
+        [3, 1, 2].forEach(function (type) {
+            anchor.insertAdjacentHTML('afterend', getOsdButtonHTML(type));
+            bindReactionButton(anchor.parentNode.querySelector('.llh-osd-' + type), itemId, type);
         });
-
-        // Attach click handlers
-        [1, 2, 3].forEach(function (type) {
-            var btn = document.getElementById('llh-osd-' + type);
-            if (btn) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    handleReactionClick(itemId, type);
-                });
-                osdButtons[type] = btn;
-            }
-        });
-
-
-        return true;
     }
 
     // ─── Detail panel (Reactions section on movie/show page) ───────────────
 
-    async function createReactionsPanel(itemId) {
+    function createReactionsPanel(itemId) {
         var container = document.createElement('div');
         container.className = 'llh-container';
-        container.id = 'llh-reactions-ui';
 
         // Header
         var header = document.createElement('div');
@@ -619,23 +499,13 @@
         var buttonsRow = document.createElement('div');
         buttonsRow.className = 'llh-buttons';
 
-        // Load existing reaction
-        var myData = await fetchMyReaction(itemId);
-        if (myData && myData.reaction) {
-            currentReaction = myData.reaction;
-        }
-
-        // Load stats
-        var data = await fetchReactions(itemId);
-        var counts = { 1: data.likes || 0, 2: data.loves || 0, 3: data.hates || 0 };
-
         // Create 3 buttons
         [2, 1, 3].forEach(function (type) {
             var def = REACTIONS[type];
             var btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'llh-btn';
             btn.style.setProperty('--llh-color', def.color);
-            if (currentReaction === type) btn.classList.add('active');
 
             btn.appendChild(createReactionIcon(type));
 
@@ -645,14 +515,9 @@
 
             var count = document.createElement('span');
             count.className = 'llh-count';
-            count.textContent = counts[type] > 0 ? counts[type] : '';
             btn.appendChild(count);
 
-            btn.addEventListener('click', function () {
-                handleReactionClick(itemId, type);
-            });
-
-            panelButtons[type] = { btn: btn, count: count };
+            bindReactionButton(btn, itemId, type);
             buttonsRow.appendChild(btn);
         });
 
@@ -661,10 +526,8 @@
         // Reactions list
         var listSection = document.createElement('div');
         listSection.className = 'llh-reactions-list';
-        listSection.id = 'llh-reactions-list';
+        listSection.dataset.llhItem = itemId;
         container.appendChild(listSection);
-
-        renderReactionsList(listSection, data.reactions || []);
 
         return container;
     }
@@ -746,249 +609,107 @@
         });
     }
 
-    // ─── Item ID detection ─────────────────────────────────────────────────
+    // ─── Mounting ──────────────────────────────────────────────────────────
+    // Jellyfin's web client renders the item page and the video player as cached
+    // views inside its React app. Old views stay in the DOM with the .hide class.
 
-    function getItemId() {
-        // Skip non-item pages (user profile, settings, admin, etc.)
-        var hash = window.location.hash.toLowerCase();
-        if (hash.indexOf('userprofile') !== -1 ||
-            hash.indexOf('mypreferences') !== -1 ||
-            hash.indexOf('dashboard') !== -1 ||
-            hash.indexOf('configurationpage') !== -1) {
-            return null;
-        }
-
-        var itemId = null;
-        var href = window.location.href;
-
-        // Method 1: Query string ?id=xxx
-        var urlParams = new URLSearchParams(window.location.search);
-        itemId = urlParams.get('id');
-        if (itemId) return itemId;
-
-        // Method 2: Hash params #!/details?id=xxx or #/details?id=xxx
-        if (window.location.hash.indexOf('?') !== -1) {
-            var hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
-            itemId = hashParams.get('id');
-            if (itemId) return itemId;
-        }
-
-        // Method 3: Standard GUID with dashes in URL
-        var guidMatch = href.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
-        if (guidMatch) return guidMatch[1];
-
-        // Method 4: Jellyfin 10.11+ uses 32-char hex IDs without dashes
-        var idParamMatch = href.match(/[?&]id=([a-f0-9]{32})/i);
-        if (idParamMatch) return idParamMatch[1];
-
-        // Method 5: Look for 32-char hex in URL path segments
-        var hex32Match = href.match(/\/([a-f0-9]{32})(?:[?&#/]|$)/i);
-        if (hex32Match) return hex32Match[1];
-
-        // Method 6: Try extracting from the page's data attributes
-        var detailPage = document.querySelector('[data-id]');
-        if (detailPage) {
-            itemId = detailPage.getAttribute('data-id');
-            if (itemId) return itemId;
-        }
-
-        return null;
+    // Item id from the current route, e.g. #/details?id=xxx
+    function getRouteItemId() {
+        var hash = window.location.hash;
+        var query = hash.indexOf('?');
+        if (!/^#!?\/details(\?|$)/.test(hash) || query === -1) return null;
+        return new URLSearchParams(hash.slice(query + 1)).get('id');
     }
 
-    // ─── Cleanup ───────────────────────────────────────────────────────────
+    async function mountDetail(page) {
+        // llhRawId is stamped on viewshow; the route is the fallback for a page
+        // that was already showing when this script loaded.
+        var rawId = page.llhRawId || getRouteItemId();
+        if (!rawId || page.llhMounted === rawId) return;
 
+        var buttons = page.querySelector('.mainDetailButtons');
+        var section = page.querySelector('.detailPagePrimaryContent .detailSection');
+        if (!buttons || !section) return;
 
+        page.llhMounted = rawId;
+        var itemId = await resolveItemId(rawId);
+        await fetchColors();
+        if (page.llhMounted !== rawId) return;
 
-    // ─── Robust Injection Strategy (Jellyfin Enhanced Style) ───────────────
+        page.querySelectorAll('.llh-header-btn, .llh-container').forEach(function (el) { el.remove(); });
+        createHeaderButtons(page, itemId);
+        section.appendChild(createReactionsPanel(itemId));
+        page.llhItemId = itemId;
+        loadState(itemId);
+    }
 
-    var injectionDebounce = null;
+    async function mountOsd(osd) {
+        // Jellyfin keeps the playing item's id on the player's favorite button
+        var anchor = osd.querySelector('.buttons .btnUserRating');
+        if (!anchor) return;
 
-    function injectUI() {
-        // 1. Resolve current effective item ID
-        // Note: This needs to be fast. The async resolution logic in previous 'injectReactionsUI'
-        // is good but we need to integrate it into this flow.
+        var rawId = anchor.getAttribute('data-id');
+        if (osd.llhMounted === rawId) return;
+        osd.llhMounted = rawId;
 
-        // We'll use a simpler synchronous check first to decide if we SHOULD inject
-        var rawItemId = getItemId();
-        if (!rawItemId) {
+        var removeButtons = function () {
+            osd.querySelectorAll('.llh-osd-btn').forEach(function (el) { el.remove(); });
+        };
+
+        if (!rawId) {
+            removeButtons();
             return;
         }
 
-        // 2. Target only the VISIBLE page
-        // Jellyfin keeps old pages in DOM with .hide class.
-        // We want the active view or the video OSD.
+        var itemId = await resolveItemId(rawId);
+        await fetchColors();
+        if (osd.llhMounted !== rawId) return;
 
-        // A. Detail Page Injection
-        // Look for visible detail page
-        var visibleDetailPage = document.querySelector('.detailPageWrapper:not(.hide)');
-        // Note: Class names vary by Jellyfin version. .detailPageWrapper is common,
-        // also just checking for .page:not(.hide) that has .detailPage content.
-
-        // Actually, let's keep it simple: try to match standard containers if they are visible
-        injectDetailUI(rawItemId);
-
-        // B. Video OSD Injection
-        // OSD is independent of the page. It appears when video is playing/paused.
-        var videoOsd = document.querySelector('.videoOsdBottom');
-        if (videoOsd && !videoOsd.closest('.hide')) {
-            injectOsdUI(rawItemId);
-        }
+        removeButtons();
+        createOsdButtons(anchor, itemId);
+        loadState(itemId);
     }
 
-    var idResolutionCache = {}; // rawId -> resolvedId
-
-    async function injectDetailUI(rawItemId) {
-        if (isInjecting) return;
-
-        // Check if we are actually on a detail page
-        // We look for the main container. If it's not there, we bail.
-        var targetContainer = document.querySelector('.detailPagePrimaryContent .detailSection');
-        if (!targetContainer) {
-            var primaryContent = document.querySelector('.detailPagePrimaryContent');
-            if (primaryContent && primaryContent.children.length > 0) {
-                targetContainer = primaryContent;
-            }
-        }
-        if (!targetContainer) {
-            targetContainer = document.querySelector('.detailSection');
-        }
-
-        if (!targetContainer || targetContainer.closest('.hide')) return;
-
-        isInjecting = true;
-
-        // Resolve ID (Episode -> Series)
-        var finalItemId = rawItemId;
-        if (idResolutionCache[rawItemId]) {
-            finalItemId = idResolutionCache[rawItemId];
-        } else {
-            try {
-                // If it's an episode, fetch series ID
-                // Just fetching item to be sure
-                var item = await ApiClient.getItem(ApiClient.getCurrentUserId(), rawItemId);
-                if (item.Type === 'Episode' && item.SeriesId) {
-                    finalItemId = item.SeriesId;
-                } else {
-                    finalItemId = rawItemId;
-                }
-                idResolutionCache[rawItemId] = finalItemId;
-            } catch (e) {
-                finalItemId = rawItemId;
-            }
-        }
-
-        currentItemId = finalItemId;
-
-        // Ensure colors loaded
-        if (!colorsLoaded) {
-            await fetchColors();
-        }
-
-        // 1. Inject Panel
-        var existingPanel = document.getElementById('llh-reactions-ui');
-        if (!existingPanel) {
-            var ui = await createReactionsPanel(finalItemId);
-            // Re-check existence before appending to avoid race
-            if (!document.getElementById('llh-reactions-ui')) {
-                // Ensure target is still there
-                if (targetContainer && document.body.contains(targetContainer)) {
-                    targetContainer.appendChild(ui);
-                }
-            }
-        }
-
-        // 2. Inject Header Buttons
-        if (!document.getElementById('llh-header-1')) {
-            createHeaderButtons(finalItemId);
-        }
-
-        isInjecting = false;
-
-        // Trigger a UI refresh to ensure headers/panel are synced
-        refreshAllUI(finalItemId);
+    function sync() {
+        if (!window.ApiClient || !ApiClient.getCurrentUserId()) return;
+        document.querySelectorAll('.itemDetailPage:not(.hide)').forEach(mountDetail);
+        document.querySelectorAll('#videoOsdPage:not(.hide) .videoOsdBottom').forEach(mountOsd);
     }
 
-    async function injectOsdUI(rawItemId) {
-        if (document.getElementById('llh-osd-1')) return;
+    // Throttled, not debounced: the player mutates the DOM continuously
+    var syncTimer = null;
 
-        // For OSD, we also want to resolve to Series ID if it's an episode
-        // We can reuse the same cache logic or just do it.
-        var finalItemId = rawItemId;
-        if (idResolutionCache[rawItemId]) {
-            finalItemId = idResolutionCache[rawItemId];
-        } else {
-            // If we are in OSD, likely we are playing.
-            // We can try to use standard API or just rely on raw ID if cache miss for speed,
-            // then update later. But better to be correct.
-            try {
-                var item = await ApiClient.getItem(ApiClient.getCurrentUserId(), rawItemId);
-                if (item.Type === 'Episode' && item.SeriesId) {
-                    finalItemId = item.SeriesId;
-                }
-                idResolutionCache[rawItemId] = finalItemId;
-            } catch (e) { /* ignore */ }
-        }
-
-        if (!colorsLoaded) await fetchColors();
-
-        createOsdButtons(finalItemId);
-
-        // Correct the global currentItemId for sync purposes if we are in OSD mode
-        currentItemId = finalItemId;
-
-        // Refresh to sync state
-        refreshAllUI(finalItemId);
-    }
-
-    // Main Debounced Handler
-    function handleDomChange() {
-        if (injectionDebounce) clearTimeout(injectionDebounce);
-        injectionDebounce = setTimeout(injectUI, 200);
+    function scheduleSync() {
+        if (syncTimer) return;
+        syncTimer = setTimeout(function () {
+            syncTimer = null;
+            sync();
+        }, 200);
     }
 
     // ─── Event Listeners ──────────────────────────────────────────────────
 
     // 1. ViewShow: Jellyfin's navigation event
-    document.addEventListener('viewshow', function () {
-        handleDomChange();
-    });
-
-    // 2. MutationObserver: Monitor DOM for changes (e.g. async loading)
-    var observer = new MutationObserver(function (mutations) {
-        var shouldUpdate = false;
-        for (var i = 0; i < mutations.length; i++) {
-            var m = mutations[i];
-            // We care about nodes added
-            if (m.addedNodes.length > 0) {
-                shouldUpdate = true;
-                break;
-            }
-            // Or attributes checking for page visibility changes
-            if (m.type === 'attributes' && (m.attributeName === 'class' || m.attributeName === 'style')) {
-                shouldUpdate = true;
-                break;
-            }
+    document.addEventListener('viewshow', function (event) {
+        var page = event.target;
+        if (page.classList && page.classList.contains('itemDetailPage')) {
+            var params = event.detail && event.detail.params;
+            if (params && params.id) page.llhRawId = params.id;
+            // Coming back to a cached page: reactions may have changed in the player
+            if (page.llhItemId) loadState(page.llhItemId);
         }
-        if (shouldUpdate) handleDomChange();
+        scheduleSync();
     });
 
-    observer.observe(document.body, {
+    // 2. MutationObserver: catches async rendering and the player changing items
+    new MutationObserver(scheduleSync).observe(document.body, {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'style'] // Optimization: only watch relevant attributes
-    });
-
-    // 3. Staggered Checks: Safety net for slow loads
-    // When location changes (hash change), trigger multiple checks
-    window.addEventListener('hashchange', function () {
-        handleDomChange();
-        setTimeout(injectUI, 1000);
-        setTimeout(injectUI, 3000);
+        attributeFilter: ['class', 'data-id']
     });
 
     // Initial load
-    handleDomChange();
-    setTimeout(injectUI, 1000);
+    scheduleSync();
 
 })();

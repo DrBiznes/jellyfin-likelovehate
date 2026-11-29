@@ -9,7 +9,9 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.LikeLoveHate;
 using Jellyfin.Plugin.LikeLoveHate.Data;
 using Jellyfin.Plugin.LikeLoveHate.Models;
+using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -19,8 +21,10 @@ namespace Jellyfin.Plugin.LikeLoveHate.Api;
 
 /// <summary>
 /// API controller for user reactions (Like / Love / Hate).
+/// Every endpoint needs a signed-in user unless marked otherwise.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("LikeLoveHate")]
 public class ReactionsController : ControllerBase
 {
@@ -28,32 +32,31 @@ public class ReactionsController : ControllerBase
 
     private readonly ReactionRepository _repository;
     private readonly ILogger<ReactionsController> _logger;
+    private readonly IAuthorizationContext _authorizationContext;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReactionsController"/> class.
     /// </summary>
     /// <param name="logger">Logger instance.</param>
-    public ReactionsController(ILogger<ReactionsController> logger)
+    /// <param name="authorizationContext">Resolves the signed-in user of a request.</param>
+    public ReactionsController(ILogger<ReactionsController> logger, IAuthorizationContext authorizationContext)
     {
         _logger = logger;
+        _authorizationContext = authorizationContext;
         _repository = Plugin.Instance!.Tracker;
     }
 
     /// <summary>
-    /// Set a reaction on a media item.
+    /// Set the signed-in user's reaction on a media item.
     /// </summary>
     /// <param name="itemId">The item ID.</param>
-    /// <param name="userId">The user ID.</param>
     /// <param name="reaction">The reaction type (1=Like, 2=Love, 3=Hate).</param>
-    /// <param name="userName">Optional user display name.</param>
     /// <returns>Success or error result.</returns>
     [HttpPost("React")]
     [Produces(MediaTypeNames.Application.Json)]
-    public ActionResult ReactToItem(
+    public async Task<ActionResult> ReactToItem(
         [FromQuery] Guid itemId,
-        [FromQuery] Guid userId,
-        [FromQuery] int reaction,
-        [FromQuery] string? userName)
+        [FromQuery] int reaction)
     {
         try
         {
@@ -62,13 +65,20 @@ public class ReactionsController : ControllerBase
                 return BadRequest(new { success = false, message = "Reaction must be 1 (Like), 2 (Love), or 3 (Hate)" });
             }
 
+            var auth = await _authorizationContext.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
+            if (auth.User is null)
+            {
+                // API keys are not tied to a user, so they cannot react
+                return Forbid();
+            }
+
             var userReaction = new UserReaction
             {
                 ItemId = itemId,
-                UserId = userId,
+                UserId = auth.UserId,
                 Reaction = (ReactionType)reaction,
                 Timestamp = DateTime.UtcNow,
-                UserName = userName ?? "Unknown",
+                UserName = auth.User.Username,
             };
 
             _repository.SaveReaction(userReaction);
@@ -81,7 +91,7 @@ public class ReactionsController : ControllerBase
                 _ => "reacted to",
             };
 
-            _logger.LogInformation("User {UserName} ({UserId}) {Reaction} item {ItemId}", userReaction.UserName, userId, reactionName, itemId);
+            _logger.LogInformation("User {UserName} ({UserId}) {Reaction} item {ItemId}", userReaction.UserName, userReaction.UserId, reactionName, itemId);
 
             return Ok(new { success = true, message = "Reaction saved successfully" });
         }
@@ -134,14 +144,14 @@ public class ReactionsController : ControllerBase
     /// Get the current user's reaction for an item.
     /// </summary>
     /// <param name="itemId">The item ID.</param>
-    /// <param name="userId">The user ID.</param>
     /// <returns>The user's reaction or null.</returns>
     [HttpGet("MyReaction/{itemId}")]
     [Produces(MediaTypeNames.Application.Json)]
-    public ActionResult GetMyReaction(Guid itemId, [FromQuery] Guid userId)
+    public async Task<ActionResult> GetMyReaction(Guid itemId)
     {
         try
         {
+            var userId = (await _authorizationContext.GetAuthorizationInfo(HttpContext).ConfigureAwait(false)).UserId;
             var reaction = _repository.GetReaction(itemId, userId);
 
             if (reaction == null)
@@ -159,23 +169,23 @@ public class ReactionsController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error fetching reaction for user {UserId} on item {ItemId}", userId, itemId);
+            _logger.LogError(ex, "Error fetching own reaction on item {ItemId}", itemId);
             return StatusCode(500, new { success = false, message = ex.Message });
         }
     }
 
     /// <summary>
-    /// Delete a user's reaction for an item.
+    /// Delete the signed-in user's reaction for an item.
     /// </summary>
     /// <param name="itemId">The item ID.</param>
-    /// <param name="userId">The user ID.</param>
     /// <returns>Success or error result.</returns>
     [HttpDelete("Reaction")]
     [Produces(MediaTypeNames.Application.Json)]
-    public ActionResult DeleteReaction([FromQuery] Guid itemId, [FromQuery] Guid userId)
+    public async Task<ActionResult> DeleteReaction([FromQuery] Guid itemId)
     {
         try
         {
+            var userId = (await _authorizationContext.GetAuthorizationInfo(HttpContext).ConfigureAwait(false)).UserId;
             _repository.DeleteReaction(itemId, userId);
             _logger.LogInformation("User {UserId} removed reaction on item {ItemId}", userId, itemId);
             return Ok(new { success = true, message = "Reaction deleted successfully" });
@@ -210,6 +220,7 @@ public class ReactionsController : ControllerBase
     /// </summary>
     /// <returns>JSON file download.</returns>
     [HttpGet("Export")]
+    [Authorize(Policy = Policies.RequiresElevation)]
     [Produces(MediaTypeNames.Application.Json)]
     public ActionResult ExportReactions()
     {
@@ -232,6 +243,7 @@ public class ReactionsController : ControllerBase
     /// <param name="file">The JSON file to import.</param>
     /// <returns>Import result.</returns>
     [HttpPost("Import")]
+    [Authorize(Policy = Policies.RequiresElevation)]
     [Produces(MediaTypeNames.Application.Json)]
     public async Task<ActionResult> ImportReactions(IFormFile file)
     {
@@ -267,6 +279,7 @@ public class ReactionsController : ControllerBase
     /// </summary>
     /// <returns>Success message.</returns>
     [HttpDelete("Wipe")]
+    [Authorize(Policy = Policies.RequiresElevation)]
     [Produces(MediaTypeNames.Application.Json)]
     public ActionResult WipeReactions()
     {

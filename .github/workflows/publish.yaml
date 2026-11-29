@@ -20,7 +20,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Build Release
         run: dotnet build Jellyfin.Plugin.LikeLoveHate.sln --configuration Release
@@ -34,7 +34,7 @@ jobs:
       - name: Create plugin zip
         run: |
           mkdir -p artifacts
-          cd Jellyfin.Plugin.LikeLoveHate/bin/Release/net9.0
+          cd Jellyfin.Plugin.LikeLoveHate/bin/Release/net10.0
           zip -j ../../../../artifacts/likelovehate_${{ steps.version.outputs.version }}.zip Jellyfin.Plugin.LikeLoveHate.dll
 
       - name: Generate MD5 checksum
@@ -65,7 +65,7 @@ jobs:
                 {
                   "version": "${{ steps.version.outputs.version }}",
                   "changelog": $CHANGELOG,
-                  "targetAbi": "10.9.0.0",
+                  "targetAbi": "12.4.0.0",
                   "sourceUrl": "${DOWNLOAD_URL}",
                   "checksum": "${{ steps.checksum.outputs.checksum }}",
                   "timestamp": "${TIMESTAMP}"

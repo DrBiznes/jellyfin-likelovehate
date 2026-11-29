@@ -2,8 +2,8 @@
 
 A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to media item detail pages using Google Material Design icons.
 
-![Jellyfin](https://img.shields.io/badge/Jellyfin-10.9+-00a4dc?style=flat-square&logo=jellyfin)
-![.NET](https://img.shields.io/badge/.NET-9.0-512bd4?style=flat-square&logo=dotnet)
+![Jellyfin](https://img.shields.io/badge/Jellyfin-12.4-00a4dc?style=flat-square&logo=jellyfin)
+![.NET](https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square&logo=dotnet)
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)
 
 ## Features
@@ -14,6 +14,11 @@ A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to
 - 📊 **Aggregate counts** — Like/Love/Hate totals at a glance
 - 🔄 **Toggle behavior** — Click again to remove your reaction
 - 📦 **JSON export** — Export all reaction data from the config page
+
+## Requirements
+
+- Jellyfin **12.4** (for Jellyfin 10.x, use [v1.3.1.0](https://github.com/DrBiznes/jellyfin-likelovehate/releases/tag/v1.3.1.0))
+- The [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin, which injects the reaction buttons into the web UI
 
 ## Installation
 
@@ -47,19 +52,22 @@ cd jellyfin-likelovehate
 dotnet build Jellyfin.Plugin.LikeLoveHate.sln --configuration Release
 ```
 
-The DLL will be at `Jellyfin.Plugin.LikeLoveHate/bin/Release/net9.0/Jellyfin.Plugin.LikeLoveHate.dll`.
+The DLL will be at `Jellyfin.Plugin.LikeLoveHate/bin/Release/net10.0/Jellyfin.Plugin.LikeLoveHate.dll`.
 
 ## API Endpoints
 
-All endpoints are under `/api/LikeLoveHate/`:
+All endpoints are under `/LikeLoveHate/`. Send a Jellyfin token as `Authorization: MediaBrowser Token="..."`. Reactions are always saved for the user the token belongs to.
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| `POST` | `/React` | Set a reaction (query: `itemId`, `userId`, `reaction`, `userName`) |
-| `GET` | `/Item/{itemId}` | Get reactions + stats for an item |
-| `GET` | `/MyReaction/{itemId}?userId=` | Get current user's reaction |
-| `DELETE` | `/Reaction?itemId=&userId=` | Remove a reaction |
-| `GET` | `/Export` | Download all reactions as JSON |
+| Method | Route | Access | Description |
+|--------|-------|--------|-------------|
+| `POST` | `/React` | User | Set your reaction (query: `itemId`, `reaction`) |
+| `GET` | `/Item/{itemId}` | User | Get reactions + stats for an item |
+| `GET` | `/MyReaction/{itemId}` | User | Get your reaction |
+| `DELETE` | `/Reaction?itemId=` | User | Remove your reaction |
+| `GET` | `/Export` | Admin | Download all reactions as JSON |
+| `POST` | `/Import` | Admin | Merge reactions from a JSON file |
+| `DELETE` | `/Wipe` | Admin | Delete all reactions |
+| `GET` | `/Colors` | Public | Configured button colors |
 
 **Reaction values:** `1` = Like, `2` = Love, `3` = Hate
 
