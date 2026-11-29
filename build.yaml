@@ -20,11 +20,17 @@ changelog: >
 
   - Reaction buttons work with the new default web layout.
 
+  - New: The item page follows your Jellyfin theme. Love, Like and Hate appear once, in the header row, and the Reactions section shows counts and avatars. Hover, focus or tap an avatar for details. The section is hidden until someone reacts.
+
+  - Improved: Icons come from Jellyfin itself, so nothing is loaded from Google Fonts.
+
   - Fixed: Reactions follow the item being viewed or played, including the next episode.
 
   - Fixed: Detail pages no longer repeat requests continuously.
 
   - Fixed: Settings page now loads, saves, imports, exports and wipes.
+
+  - Fixed: Reactions are no longer silently lost. Saves cannot leave a half-written file, failed saves return an error, and an unreadable reactions file is left untouched and logged until you repair or move it and restart Jellyfin.
 
   - Security: The API now requires a login. Export, import and wipe are admin only, and reactions are saved for the signed-in user.
 

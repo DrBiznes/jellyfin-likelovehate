@@ -104,7 +104,7 @@ To decide:
 
 - [ ] Show a message when a reaction fails to save. Today the web page shows nothing.
 - [ ] "Log reactions to activity log" is saved but never used. Make it work or remove it.
-- [ ] Before releasing 1.4.0.0: add the storage fix to the changelog in `build.yaml` and to the GitHub release notes.
+- [ ] Before releasing 1.4.0.0: copy the changelog from `build.yaml` into the GitHub release notes.
 - [ ] Publishing replaces the manifest with only the newest version, so 10.x users can no longer install 1.3.1.0 from the repository.
 - [ ] 1.3.1.0 still lets anyone use the API without signing in. Decide whether to release a patched 10.x version or warn users.
 
