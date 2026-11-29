@@ -44,12 +44,16 @@ jobs:
           echo "checksum=$CHECKSUM" >> $GITHUB_OUTPUT
 
       - name: Generate manifest.json
+        # Release text is passed as environment variables, never pasted into the
+        # script, so quotes or shell syntax in it cannot break or run anything
+        env:
+          RELEASE_BODY: ${{ github.event.release.body }}
+          TAG: ${{ github.event.release.tag_name || steps.version.outputs.version }}
         run: |
           TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           REPO_URL="https://github.com/${{ github.repository }}"
-          TAG="${{ github.event.release.tag_name || steps.version.outputs.version }}"
           DOWNLOAD_URL="${REPO_URL}/releases/download/${TAG}/likelovehate_${{ steps.version.outputs.version }}.zip"
-          CHANGELOG=$(echo '${{ github.event.release.body }}' | jq -Rs '.')
+          CHANGELOG=$(printf '%s' "$RELEASE_BODY" | jq -Rs '.')
 
           cat > artifacts/manifest.json << EOF
           [
