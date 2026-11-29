@@ -1,6 +1,6 @@
 # 👍 LikeLoveHate — Jellyfin Plugin
 
-A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to media item detail pages using Google Material Design icons.
+A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to media item detail pages and the video player, and builds collections from what people react to.
 
 ![Jellyfin](https://img.shields.io/badge/Jellyfin-12.4-00a4dc?style=flat-square&logo=jellyfin)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square&logo=dotnet)
@@ -8,13 +8,14 @@ A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to
 
 ## Features
 
-- 🎯 **Three reactions** — Like (👍), Love (👍👍), Hate (👎) with Material Design icons
-- 💉 **Auto-injected UI** — Reaction buttons appear on every media detail page
-- 👥 **Community reactions** — See what other users on your server thought
-- 📊 **Aggregate counts** — Like/Love/Hate totals at a glance
+- 🎯 **Three reactions** — Like (👍), Love (👍👍), Hate (👎), using Jellyfin's own icons and theme
+- 💉 **Auto-injected UI** — Reaction buttons appear on every detail page and in the video player
+- 👥 **Community reactions** — Counts and avatars show what others on your server thought
 - 🔄 **Toggle behavior** — Click again to remove your reaction
+- 📺 **Shows** — Reactions on an episode count toward its series
 - 📚 **Collections** — A "Loved on your server" collection that updates itself from reactions
-- 📦 **JSON export** — Export all reaction data from the config page
+- 🎨 **Colors** — Set the highlight color of each reaction
+- 📦 **Backup** — Export and import reactions as JSON from the settings page
 
 ## Requirements
 
@@ -71,15 +72,18 @@ All endpoints are under `/LikeLoveHate/`. Send a Jellyfin token as `Authorizatio
 | `POST` | `/Import` | Admin | Merge reactions from a JSON file |
 | `DELETE` | `/Wipe` | Admin | Delete all reactions |
 | `GET` | `/Colors` | Public | Configured button colors |
+| `GET` | `/ClientScript` | Public | The script added to the web client |
 
 **Reaction values:** `1` = Like, `2` = Love, `3` = Hate
 
 ## Configuration
 
 In the Jellyfin dashboard under **Plugins → LikeLoveHate**:
-- **Activity logging** — Toggle whether reactions are logged to the server log
-- **Export** — Download all reaction data as a JSON file
 - **Collections** — Choose which collections are made from reactions, and name them (see below)
+- **Reaction colors** — The highlight color of each button, for all users
+- **Export / Import** — Download all reactions as a JSON file, or merge one back in
+- **Wipe All Reactions** — Permanently delete every reaction
+- **Log reactions to activity log** — Has no effect yet. Reactions are always written to the server log
 
 ### Collections
 

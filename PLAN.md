@@ -4,10 +4,10 @@ Status as of 2026-11-28. Steps are in priority order.
 
 ## Where we are
 
-- **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage.
+- **On `master`, not released:** Jellyfin 12.4 support (v1.4.0.0), API authorization and safe reaction storage. The latest release is v1.3.1.0.
 - **Also on `master`:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
-- **Step 1 (polish) is done**, also part of 1.4.0.0.
-- **Step 2 (reaction collections) is done**, also part of 1.4.0.0.
+- **Steps 1 (polish) and 2 (reaction collections) are done**, also part of 1.4.0.0.
+- **Next:** step 2.5, one Rate button.
 
 | Step | What | Depends on |
 |------|------|------------|
@@ -43,7 +43,7 @@ Collections that update themselves from reactions. Built on the server, so they 
 - [x] Episodes count toward their series. Collections, people and playlists are left out.
 - [x] The plugin's collections have no age rating, so a user with a rating limit sees the titles they are allowed instead of losing the whole collection.
 
-**Done.** Tested on the 12.4 test server: each choice, renaming, restart, library scan, metadata refresh, library access and rating limits. Not tried in a TV or mobile app.
+**Done.** Tested on the 12.4 test server: each choice, the settings page, renaming, restart, library scan, metadata refresh, library access and rating limits. Not tried in a TV or mobile app, or with an unreadable reactions file (the code reads reactions before it changes any collection).
 
 Worth knowing:
 
@@ -51,8 +51,8 @@ Worth knowing:
 - Uninstalling the plugin leaves the collections. Choose Off first to remove them.
 - The test server made no automatic poster for any collection, ours or hand-made.
 - Users need access to Jellyfin's Collections library to see them.
-
-Possible later: a "needs at least N people" setting.
+- Jellyfin filters what each user sees inside a collection, so the collections need no access checks of their own.
+- The plugin recognizes its collections by folder name (`LikeLoveHate loved`, `hated`, `rated`). Changing those names would orphan existing collections.
 
 ## Step 2.5: One Rate button
 
@@ -108,21 +108,25 @@ To decide:
 ## Step 5: Admin and privacy
 
 - [ ] Stats page: most loved, most hated, most active.
-- [ ] Anonymous mode: others see counts but not names. Decide how this affects avatars and the reactions page.
+- [ ] Anonymous mode: others see counts but not names. Decide how this affects avatars and the reactions page. Collections never show names, but they do reveal that someone reacted.
 - [ ] Library access checks everywhere else reactions are returned (built first for step 4).
-- [ ] Clean up reactions for deleted users and items.
+- [ ] Clean up reactions for deleted users and items. Until then, a deleted user's reactions still count toward collections.
 
 ## Fix along the way
 
 - [ ] Show a message when a reaction fails to save. Today the web page shows nothing.
 - [ ] "Log reactions to activity log" is saved but never used. Make it work or remove it.
+- [ ] The API accepts a reaction with a missing or unknown item ID and stores it. Collections skip these.
+- [ ] Reaction buttons also appear on collection pages, but those reactions never count toward a collection. Decide whether to hide the buttons there.
 - [ ] Before releasing 1.4.0.0: copy the changelog from `build.yaml` into the GitHub release notes.
+- [ ] Before releasing 1.4.0.0: check the collections in a TV or mobile app.
 - [ ] Publishing replaces the manifest with only the newest version, so 10.x users can no longer install 1.3.1.0 from the repository.
 - [ ] 1.3.1.0 still lets anyone use the API without signing in. Decide whether to release a patched 10.x version or warn users.
 
 ## Later, not scheduled
 
 - Home screen rows and poster badges
+- A "needs at least N people" setting for collections
 - Optional sync between Love and Jellyfin's Favorite
 - Separate ratings for seasons and episodes
 - "People with your taste also loved…"

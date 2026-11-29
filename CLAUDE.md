@@ -4,6 +4,7 @@ Jellyfin 12.4 plugin (.NET 10) adding Like, Love and Hate reactions. `PLAN.md` i
 
 - Web UI: `Jellyfin.Plugin.LikeLoveHate/ClientScript/reactions.js`, plain JavaScript with no build step, embedded in the DLL.
 - Server: `Api/ReactionsController.cs`, `Data/ReactionRepository.cs`.
+- Reaction collections: `Collections/`. `ReactionCollections.cs` holds the rules; they update about 3 seconds after a reaction or settings change.
 - Release notes live in the `changelog` field of `build.yaml`. Publishing steps: `PUBLISHING.md`.
 
 ## Build and test
@@ -24,6 +25,7 @@ There are no unit tests. `node --check` catches syntax errors in `reactions.js`;
 - The first run downloads anything missing (a few hundred MB, checksums pinned in the script). Ask before downloading.
 - On "Server Mismatch" in the browser after a `reset`, choose "Connect Anyway".
 - Jellyfin skips media under a dot-folder, so test data cannot move into one.
+- When scripting the API: the port answers briefly before startup finishes, so wait until sign-in works. Signing in again with the same `DeviceId` revokes the earlier token.
 
 ## Testing the web UI
 
