@@ -120,7 +120,7 @@ To decide:
 - [ ] Reaction buttons also appear on collection pages, but those reactions never count toward a collection. Decide whether to hide the buttons there.
 - [ ] Before releasing 1.4.0.0: copy the changelog from `build.yaml` into the GitHub release notes.
 - [ ] Before releasing 1.4.0.0: check the collections in a TV or mobile app.
-- [ ] Publishing replaces the manifest with only the newest version, so 10.x users can no longer install 1.3.1.0 from the repository.
+- [x] Publishing keeps earlier versions in the manifest, so 10.x servers can still install 1.3.1.0.
 - [ ] 1.3.1.0 still lets anyone use the API without signing in. Decide whether to release a patched 10.x version or warn users.
 
 ## Later, not scheduled

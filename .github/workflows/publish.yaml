@@ -4,7 +4,6 @@ on:
   release:
     types:
       - published
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -29,7 +28,9 @@ jobs:
         id: version
         run: |
           VERSION=$(grep 'version:' build.yaml | head -1 | awk '{print $2}' | tr -d '"')
+          TARGET_ABI=$(grep '^targetAbi:' build.yaml | awk '{print $2}' | tr -d '"')
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "targetAbi=$TARGET_ABI" >> $GITHUB_OUTPUT
 
       - name: Create plugin zip
         run: |
@@ -48,39 +49,49 @@ jobs:
         # script, so quotes or shell syntax in it cannot break or run anything
         env:
           RELEASE_BODY: ${{ github.event.release.body }}
-          TAG: ${{ github.event.release.tag_name || steps.version.outputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_ABI: ${{ steps.version.outputs.targetAbi }}
+          CHECKSUM: ${{ steps.checksum.outputs.checksum }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          REPO_URL="https://github.com/${{ github.repository }}"
-          DOWNLOAD_URL="${REPO_URL}/releases/download/${TAG}/likelovehate_${{ steps.version.outputs.version }}.zip"
-          CHANGELOG=$(printf '%s' "$RELEASE_BODY" | jq -Rs '.')
+          set -euo pipefail
+          test -n "$TARGET_ABI"
 
-          cat > artifacts/manifest.json << EOF
-          [
-            {
-              "guid": "a7b3c1d2-4e5f-6789-abcd-ef0123456789",
-              "name": "LikeLoveHate",
-              "overview": "React to media with Like, Love, or Hate",
-              "description": "Adds Like, Love, and Hate reaction buttons to media item detail pages using Material Design icons.",
-              "owner": "DrBiznes",
-              "category": "General",
-              "imageUrl": "",
-              "versions": [
-                {
-                  "version": "${{ steps.version.outputs.version }}",
-                  "changelog": $CHANGELOG,
-                  "targetAbi": "12.4.0.0",
-                  "sourceUrl": "${DOWNLOAD_URL}",
-                  "checksum": "${{ steps.checksum.outputs.checksum }}",
-                  "timestamp": "${TIMESTAMP}"
-                }
-              ]
-            }
-          ]
-          EOF
+          # Published versions are kept, so a server too old for the newest one
+          # can still install an earlier one. No gh-pages branch means this is
+          # the first release; any other failure stops the publish.
+          PREVIOUS='[]'
+          STATUS=0
+          git ls-remote --exit-code --heads origin gh-pages > /dev/null || STATUS=$?
+          if [ "$STATUS" -eq 0 ]; then
+            git fetch --depth=1 origin gh-pages
+            PREVIOUS=$(git show FETCH_HEAD:manifest.json | jq -ce '.[0].versions')
+          elif [ "$STATUS" -ne 2 ]; then
+            exit "$STATUS"
+          fi
+
+          jq -n \
+            --argjson previous "$PREVIOUS" \
+            --arg version "$VERSION" \
+            --arg changelog "$RELEASE_BODY" \
+            --arg targetAbi "$TARGET_ABI" \
+            --arg sourceUrl "https://github.com/${REPOSITORY}/releases/download/${TAG}/likelovehate_${VERSION}.zip" \
+            --arg checksum "$CHECKSUM" \
+            --arg timestamp "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+            '[{
+              guid: "a7b3c1d2-4e5f-6789-abcd-ef0123456789",
+              name: "LikeLoveHate",
+              overview: "React to media with Like, Love, or Hate",
+              description: "Adds Like, Love, and Hate reactions to movies and shows, and builds collections from them.",
+              owner: "DrBiznes",
+              category: "General",
+              imageUrl: "",
+              versions: ([{$version, $changelog, $targetAbi, $sourceUrl, $checksum, $timestamp}]
+                + ($previous | map(select(.version != $version))))
+            }]' > artifacts/manifest.json
 
       - name: Upload zip to release
-        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/likelovehate_${{ steps.version.outputs.version }}.zip

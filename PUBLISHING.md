@@ -51,7 +51,7 @@ The **Publish Plugin** workflow will automatically:
 - Zip the DLL
 - Generate the MD5 checksum
 - Upload the `.zip` to your release
-- Update `manifest.json` on GitHub Pages
+- Add the version to `manifest.json` on GitHub Pages, keeping earlier versions
 
 You can monitor progress in the **Actions** tab.
 
@@ -67,6 +67,8 @@ After the workflow completes, confirm:
 
 Users with your repo added will see the update in their Jellyfin plugin catalog.
 
+Each version in the manifest keeps its own `targetAbi`, so an older server is still offered the last version that runs on it. When moving to a new Jellyfin version, raise `targetAbi` in `build.yaml` before releasing. Keep earlier releases and their zips on GitHub: the manifest links to them.
+
 ---
 
 ## Quick Reference
@@ -74,7 +76,7 @@ Users with your repo added will see the update in their Jellyfin plugin catalog.
 | What | Where |
 |------|-------|
 | Version number | `build.yaml` → `version` field |
-| Target Jellyfin version | `build.yaml` → `targetAbi` field, and the manifest in `publish.yaml` |
+| Target Jellyfin version | `build.yaml` → `targetAbi` field |
 | Workflow files | `.github/workflows/build.yaml` and `publish.yaml` |
 | Manifest URL | `https://jamino.me/jellyfin-likelovehate/manifest.json` |
 | Plugin GUID | `a7b3c1d2-4e5f-6789-abcd-ef0123456789` |
