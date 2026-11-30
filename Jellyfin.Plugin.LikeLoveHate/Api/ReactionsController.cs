@@ -198,9 +198,9 @@ public class ReactionsController : ControllerBase
     }
 
     /// <summary>
-    /// Get the configured reaction colors.
+    /// Get the configured reaction colors and the web client's options.
     /// </summary>
-    /// <returns>JSON with likeColor, loveColor, hateColor.</returns>
+    /// <returns>JSON with likeColor, loveColor, hateColor and reactOnCollections.</returns>
     [HttpGet("Colors")]
     [AllowAnonymous]
     [Produces(MediaTypeNames.Application.Json)]
@@ -212,6 +212,7 @@ public class ReactionsController : ControllerBase
             likeColor = config?.LikeColor ?? "#4fc3f7",
             loveColor = config?.LoveColor ?? "#e040fb",
             hateColor = config?.HateColor ?? "#ef5350",
+            reactOnCollections = config?.ReactOnCollections ?? false,
         });
     }
 

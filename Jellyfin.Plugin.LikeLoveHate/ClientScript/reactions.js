@@ -27,7 +27,8 @@
     var stateByItem = {};    // itemId -> { reactions, likes, loves, hates }
     var resolvedIds = {};    // raw item id -> Promise of the id reactions are stored under
     var pendingClicks = {};  // itemId -> true while a reaction is being saved
-    var colorsPromise = null;
+    var settingsPromise = null;
+    var reactOnCollections = false;
 
     function authHeaders() {
         return { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
@@ -37,34 +38,51 @@
         return String(id || '').replace(/-/g, '').toLowerCase();
     }
 
-    // Fetch configured colors from server (once)
-    function fetchColors() {
-        if (!colorsPromise) {
-            colorsPromise = fetch(ApiClient.getUrl('LikeLoveHate/Colors'))
+    // Fetch configured colors and options from server (once)
+    function fetchSettings() {
+        if (!settingsPromise) {
+            settingsPromise = fetch(ApiClient.getUrl('LikeLoveHate/Colors'))
                 .then(function (response) { return response.json(); })
-                .then(function (colors) {
-                    if (colors.likeColor) REACTIONS[1].color = colors.likeColor;
-                    if (colors.loveColor) REACTIONS[2].color = colors.loveColor;
-                    if (colors.hateColor) REACTIONS[3].color = colors.hateColor;
+                .then(function (settings) {
+                    if (settings.likeColor) REACTIONS[1].color = settings.likeColor;
+                    if (settings.loveColor) REACTIONS[2].color = settings.loveColor;
+                    if (settings.hateColor) REACTIONS[3].color = settings.hateColor;
+                    reactOnCollections = settings.reactOnCollections === true;
                 })
-                .catch(function () { /* keep the default colors */ });
+                .catch(function () { /* keep the defaults */ });
         }
-        return colorsPromise;
+        return settingsPromise;
     }
 
     // Episodes share their series' reactions
-    function resolveItemId(rawId) {
+    function resolveItem(rawId) {
         if (!resolvedIds[rawId]) {
             resolvedIds[rawId] = ApiClient.getItem(ApiClient.getCurrentUserId(), rawId)
                 .then(function (item) {
-                    return item.Type === 'Episode' && item.SeriesId ? item.SeriesId : rawId;
+                    return {
+                        id: item.Type === 'Episode' && item.SeriesId ? item.SeriesId : rawId,
+                        type: item.Type
+                    };
                 })
                 .catch(function () {
                     delete resolvedIds[rawId];
-                    return rawId;
+                    return { id: rawId, type: null };
                 });
         }
         return resolvedIds[rawId];
+    }
+
+    // Only media pages get reactions, not people, artists, genres, studios or
+    // folders. Collections and playlists hold media rather than being media, so
+    // they get reactions only when the server option allows it.
+    var MEDIA_TYPES = ['Movie', 'Series', 'Season', 'Episode', 'Video', 'MusicVideo', 'Trailer',
+        'Audio', 'MusicAlbum', 'AudioBook', 'Book', 'Photo'];
+    var LIST_TYPES = ['BoxSet', 'Playlist'];
+
+    // An item that could not be looked up gets none: Jellyfin cannot show its page either
+    function canReact(item) {
+        if (LIST_TYPES.indexOf(item.type) !== -1) return reactOnCollections;
+        return MEDIA_TYPES.indexOf(item.type) !== -1;
     }
 
     // ─── CSS ───────────────────────────────────────────────────────────────
@@ -577,11 +595,15 @@
         if (!buttons || !section) return;
 
         page.llhMounted = rawId;
-        var itemId = await resolveItemId(rawId);
-        await fetchColors();
+        var item = await resolveItem(rawId);
+        await fetchSettings();
         if (page.llhMounted !== rawId) return;
 
         page.querySelectorAll('.llh-header-btn, .llh-container').forEach(function (el) { el.remove(); });
+        page.llhItemId = null;
+        if (!canReact(item)) return;
+
+        var itemId = item.id;
         addHeaderButtons(buttons, buttons.querySelector('.btnMoreCommands'), itemId);
         section.appendChild(createReactionsPanel(itemId));
         page.llhItemId = itemId;
@@ -606,8 +628,8 @@
             return;
         }
 
-        var itemId = await resolveItemId(rawId);
-        await fetchColors();
+        var itemId = (await resolveItem(rawId)).id;
+        await fetchSettings();
         if (osd.llhMounted !== rawId) return;
 
         removeButtons();

@@ -19,6 +19,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableActivityLog { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether collections and playlists show
+    /// reaction buttons on their item page.
+    /// </summary>
+    public bool ReactOnCollections { get; set; }
+
+    /// <summary>
     /// Gets or sets the color for the Like reaction button (hex format).
     /// </summary>
     public string LikeColor { get; set; } = "#4fc3f7";
