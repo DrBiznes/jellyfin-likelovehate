@@ -1,7 +1,7 @@
 ---
 name: "LikeLoveHate"
 guid: "a7b3c1d2-4e5f-6789-abcd-ef0123456789"
-version: "1.4.0.0"
+version: "1.5.0.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "React to media with Like, Love, or Hate"
@@ -14,6 +14,16 @@ owner: "DrBiznes"
 artifacts:
 - "Jellyfin.Plugin.LikeLoveHate.dll"
 changelog: >
+  v1.5.0.0 - One Rate button
+
+  - New: One Rate button replaces the three reaction buttons on item pages and in the video player. It shows your current reaction and opens a small picker with Love, Like and Hate. Choose your current reaction again to remove it.
+
+  - New: The picker works with mouse, touch, keyboard and TV remote, and closes on Escape or Back. The player's controls stay visible while it is open.
+
+  - Changed: Reactions appear only on media pages, not on people, artists, genres, studios or folders. Collections and playlists no longer show them either, unless you turn on "Show reactions on collections and playlists" in the plugin settings. Reactions already saved there are kept.
+
+  - Fixed: Reacting to a season no longer adds the season to the plugin's collections as its own entry. Season reactions now count toward the show, as episode reactions already did. Existing collections are corrected when the server restarts.
+
   v1.4.0.0 - Jellyfin 12.4
 
   - Requires Jellyfin 12.4 and File Transformation 3.x. Jellyfin 10.x users should stay on v1.3.1.0.
