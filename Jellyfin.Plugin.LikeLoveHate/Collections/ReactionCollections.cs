@@ -167,7 +167,7 @@ public sealed class ReactionCollections : IDisposable
 
     // Collections, people, libraries and playlists can be reacted to, but do not belong in a collection
     private static bool CanBeListed(BaseItem item)
-        => item is not IItemByName && (item is not Folder || item is Series or Season or MusicAlbum);
+        => item is not IItemByName && (item is not Folder || item is Series or MusicAlbum);
 
     // Jellyfin throws on an empty id, which the API and old data can hold
     private BaseItem? Find(Guid itemId)
@@ -179,17 +179,20 @@ public sealed class ReactionCollections : IDisposable
             Path.Combine(_applicationPaths.DataPath, "collections", shelf.FolderName + " [boxset]"),
             StringComparison.Ordinal);
 
-    // Counts each user once per title. Reactions saved against an episode count toward its series
+    // Counts each user once per title. A show is listed once: reactions to
+    // its seasons and episodes count toward the series
     private List<Title> Tally(IEnumerable<UserReaction> reactions)
     {
         return reactions
             .Select(r =>
             {
                 var item = Find(r.ItemId);
-                if (item is Episode episode)
+                item = item switch
                 {
-                    item = Find(episode.SeriesId);
-                }
+                    Episode episode => Find(episode.SeriesId),
+                    Season season => Find(season.SeriesId),
+                    _ => item,
+                };
 
                 return (Item: item, Reaction: r);
             })

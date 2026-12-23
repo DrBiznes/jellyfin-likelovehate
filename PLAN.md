@@ -1,20 +1,21 @@
 # LikeLoveHate roadmap
 
-Status as of 2026-11-29. Steps are in priority order.
+Status as of 2026-12-23. Steps are in priority order.
 
 ## Where we are
 
 - **Released:** v1.4.0.0, with Jellyfin 12.4 support, API authorization and safe reaction storage. v1.3.1.0 stays listed for Jellyfin 10.x.
 - **Also in 1.4.0.0:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
 - **Steps 1 (polish) and 2 (reaction collections) are done**, also part of 1.4.0.0.
+- **Done, not released:** step 2.5 (one Rate button), and seasons now count toward their series in collections.
 - **Now:** testing 1.4.0.0 on a live server.
-- **Next:** step 2.5, one Rate button.
+- **Next:** step 3, the "How was it?" prompt.
 
 | Step | What | Depends on |
 |------|------|------------|
 | 1 ✓ | Polish: Love icon, keyboard and TV, icons, empty state | Nothing |
 | 2 ✓ | Reaction collections ("Loved on …") | Nothing |
-| 2.5 | One **Rate** button | Step 1 icon |
+| 2.5 ✓ | One **Rate** button | Step 1 icon |
 | 3 | "How was it?" prompt | Step 2.5 |
 | 4 | Reactions page | Library access checks (see step 4) |
 | 5 | Admin and privacy features | Step 4 for anonymous mode |
@@ -41,13 +42,14 @@ Collections that update themselves from reactions. Built on the server, so they 
 - [x] **Names** are editable. Empty means "Loved on", "Hated on" or "Rated on" plus the server name.
 - [x] **Updates** a few seconds after reactions or settings change, at startup and daily.
 - [x] Collections the setting no longer uses are deleted. Other collections are never touched.
-- [x] Episodes count toward their series. Collections, people and playlists are left out.
+- [x] A show is listed once: episodes count toward their series, and since step 2.5 seasons do too. Collections, people and playlists are left out.
 - [x] The plugin's collections have no age rating, so a user with a rating limit sees the titles they are allowed instead of losing the whole collection.
 
 **Done.** Tested on the 12.4 test server: each choice, the settings page, renaming, restart, library scan, metadata refresh, library access and rating limits. Not tried in a TV or mobile app, or with an unreadable reactions file (the code reads reactions before it changes any collection).
 
 Worth knowing:
 
+- The number on a collection's poster is Jellyfin's count of unwatched videos, so a show adds all its unwatched episodes to it. The show is still one entry.
 - A collection that runs out of titles stays, empty, to keep its poster and description.
 - Uninstalling the plugin leaves the collections. Choose Off first to remove them.
 - The test server made no automatic poster for any collection, ours or hand-made.
@@ -57,15 +59,22 @@ Worth knowing:
 
 ## Step 2.5: One Rate button
 
-Replace the three buttons with one **Rate** button that opens a small picker with Love, Like and Hate.
+One **Rate** button replaces the three, and opens a small picker with Love, Like and Hate.
 
-- Use it in the item header row and in the player.
-- The button shows your current reaction.
-- Choosing the current reaction again removes it.
-- The picker must work with mouse, touch, keyboard and TV remote, and close on Escape or Back.
-- Build the picker as one reusable piece, because step 3 uses it.
+- [x] In the item header row and in the player.
+- [x] The button shows your current reaction.
+- [x] Choosing the current reaction again removes it.
+- [x] The picker works with mouse, touch, keyboard and TV remote, and closes on Escape or Back.
+- [x] The picker is one reusable piece (`openPicker` in `reactions.js`), because step 3 uses it.
 
-To decide: tooltip-style popover or a Jellyfin-style menu.
+Decided: a popover next to the button, not a Jellyfin-style menu. It takes one step and leaves the page or video visible.
+
+**Done.** Tested on the 12.4 test server in the desktop, TV and emulated phone layouts, on the item page and in the player, in Dark and Light. Not tried on a real TV, remote, gamepad or phone, or with a screen reader.
+
+Worth knowing:
+
+- While open, the picker looks like a Jellyfin dialog to the player, which keeps the controls on screen.
+- Opening it adds a browser history entry, so Back closes the picker instead of leaving the page.
 
 ## Step 3: "How was it?" prompt
 
@@ -98,7 +107,7 @@ One page added by the plugin, with two views.
 - A new endpoint that lists reactions for signed-in users, filtered by person and loaded in pages. The current full export is admin only.
 - Item titles and posters for each reaction.
 - **Library access checks before release.** Without them, the page would show titles from libraries a user can't open. This was listed under privacy (step 5), but this page can't ship safely without it.
-- Investigate first: how a plugin adds a page that non-admins can open on 12.4.
+- Investigate first: how a plugin adds a page that non-admins can open on 12.4. Start with how Jellyfin Enhanced adds its custom Activity tab and its other custom tabs to the web client,, and use the same method. Note how it registers the tab, handles navigation and back, and copes with Jellyfin's cached pages.
 
 To decide:
 

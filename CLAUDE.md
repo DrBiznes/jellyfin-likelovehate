@@ -32,8 +32,8 @@ There are no unit tests. `node --check` catches syntax errors in `reactions.js`;
 - Layout: `localStorage.setItem('layout', 'tv')` then reload. `localStorage.removeItem('layout')` restores the default. Restore it when done.
 - TV remote: arrow keys and Return. Jellyfin's TV focus mark is the `show-focus` class.
 - Cover the item page (movie and series), the player, Dark and Light themes, and phone width.
-- The player controls hide after a few seconds, and keys then seek or pause instead. Send the whole key sequence in one action, and check focus with `document.activeElement`.
-- In the player, Space is Jellyfin's play/pause even with a button focused. Return presses the button.
+- The player controls hide after a few seconds (not while the Rate picker is open), and keys then seek or pause instead. Send the whole key sequence in one action, and check focus with `document.activeElement`.
+- In the player, Space is Jellyfin's play/pause even with a button focused. Return presses the button. Inside the Rate picker both press the focused option.
 - CSS transitions can stall while the browser pane is hidden. Take a screenshot before reading computed styles.
 
 ## Conventions

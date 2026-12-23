@@ -1,6 +1,6 @@
 # 👍 LikeLoveHate — Jellyfin Plugin
 
-A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to media item detail pages and the video player, and builds collections from what people react to.
+A Jellyfin plugin that adds a **Rate** button with **Like**, **Love**, and **Hate** to media item detail pages and the video player, and builds collections from what people react to.
 
 ![Jellyfin](https://img.shields.io/badge/Jellyfin-12.4-00a4dc?style=flat-square&logo=jellyfin)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square&logo=dotnet)
@@ -9,10 +9,10 @@ A Jellyfin plugin that adds **Like**, **Love**, and **Hate** reaction buttons to
 ## Features
 
 - 🎯 **Three reactions** — Like (👍), Love (👍👍), Hate (👎), using Jellyfin's own icons and theme
-- 💉 **Auto-injected UI** — Reaction buttons appear on every detail page and in the video player
+- 💉 **Auto-injected UI** — One Rate button on every detail page and in the video player. It shows your reaction
 - 👥 **Community reactions** — Counts and avatars show what others on your server thought
-- 🔄 **Toggle behavior** — Click again to remove your reaction
-- 📺 **Shows** — Reactions on an episode count toward its series
+- 🔄 **Toggle behavior** — Choose your reaction again to remove it
+- 📺 **Shows** — Reactions on an episode count toward its series, and collections list a show once
 - 📚 **Collections** — A "Loved on your server" collection that updates itself from reactions
 - 🎨 **Colors** — Set the highlight color of each reaction
 - 📦 **Backup** — Export and import reactions as JSON from the settings page
@@ -80,7 +80,7 @@ All endpoints are under `/LikeLoveHate/`. Send a Jellyfin token as `Authorizatio
 
 In the Jellyfin dashboard under **Plugins → LikeLoveHate**:
 - **Collections** — Choose which collections are made from reactions, and name them (see below)
-- **Reaction colors** — The highlight color of each button, for all users
+- **Reaction colors** — The highlight color of each reaction, for all users
 - **Export / Import** — Download all reactions as a JSON file, or merge one back in
 - **Wipe All Reactions** — Permanently delete every reaction
 - **Log reactions to activity log** — Has no effect yet. Reactions are always written to the server log
@@ -96,6 +96,7 @@ In the Jellyfin dashboard under **Plugins → LikeLoveHate**:
 
 Leave a name empty to use "Loved on", "Hated on" or "Rated on" followed by your server's name. Collections update a few seconds after a reaction, and the **Update reaction collections** scheduled task also runs at startup and daily.
 
+- A show is listed once, as the series. Reactions to its seasons and episodes count toward it.
 - The plugin manages what is in its collections, so titles added or removed by hand are reset. Your own collections are never touched.
 - Changing the setting deletes the plugin's collections it no longer uses. Choose **Off** before uninstalling to remove them all.
 - Users see only titles they have access to, and need access to Jellyfin's Collections library.
