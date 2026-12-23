@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.5.0.0",
+        "changelog": "One Rate button\n\n- New: One Rate button replaces the three reaction buttons on item pages and in the video player. It shows your current reaction and opens a small picker with Love, Like and Hate. Choose your current reaction again to remove it.\n- New: The picker works with mouse, touch, keyboard and TV remote, and closes on Escape or Back. The player's controls stay visible while it is open.\n- Changed: Reactions appear only on media pages, not on people, artists, genres, studios or folders. Collections and playlists no longer show them either, unless you turn on \"Show reactions on collections and playlists\" in the plugin settings. Reactions already saved there are kept.\n- Fixed: Reacting to a season no longer adds the season to the plugin's collections as its own entry. Season reactions now count toward the show, as episode reactions already did. Existing collections are corrected when the server restarts.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/DrBiznes/jellyfin-likelovehate/releases/download/v1.5.0.0/likelovehate_1.5.0.0.zip",
+        "checksum": "d7bd3ce206319e24e35a4c655dc7e13a",
+        "timestamp": "2026-12-23T11:43:56Z"
+      },
+      {
         "version": "1.4.0.0",
         "changelog": "Jellyfin 12.4\r\n\r\n- Requires Jellyfin 12.4 and File Transformation 3.x. Jellyfin 10.x users should stay on v1.3.1.0.\r\n- Reaction buttons work with the new default web layout.\r\n- New: The item page follows your Jellyfin theme. Love, Like and Hate appear once, in the header row, and the Reactions section shows counts and avatars. Hover, focus or tap an avatar for details. The section is hidden until someone reacts.\r\n- Improved: Icons come from Jellyfin itself, so nothing is loaded from Google Fonts.\r\n- New: Love has its own double-thumb icon.\r\n- New: A \"Loved on your server\" collection updates itself from reactions and is on by default. In the plugin settings you can rename it, add a Hated collection, combine everything into one, or turn it off.\r\n- Improved: Keyboard and TV remote use. Focus is visible on the reaction buttons, stays within the avatar row, and the player buttons announce the selected reaction.\r\n- Fixed: Reactions follow the item being viewed or played, including the next episode.\r\n- Fixed: Detail pages no longer repeat requests continuously.\r\n- Fixed: Settings page now loads, saves, imports, exports and wipes.\r\n- Fixed: Reactions are no longer silently lost. Saves cannot leave a half-written file, failed saves return an error, and an unreadable reactions file is left untouched and logged until you repair or move it and restart Jellyfin.\r\n- Security: The API now requires a login. Export, import and wipe are admin only, and reactions are saved for the signed-in user.\r\n",
         "targetAbi": "12.4.0.0",
