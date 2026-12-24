@@ -1,13 +1,12 @@
 # LikeLoveHate roadmap
 
-Status as of 2026-12-23. Steps are in priority order.
+Status as of 2026-12-24. Steps are in priority order.
 
 ## Where we are
 
-- **Released:** v1.4.0.0, with Jellyfin 12.4 support, API authorization and safe reaction storage. v1.3.1.0 stays listed for Jellyfin 10.x.
+- **Released:** v1.5.1.0, a small bugfix: no Rate button in the player during Live TV. v1.5.0.0 brought step 2.5 (one Rate button), reactions only on media pages, and seasons counting toward their series in collections. v1.4.0.0 brought Jellyfin 12.4 support, API authorization and safe reaction storage. v1.3.1.0 stays listed for Jellyfin 10.x.
 - **Also in 1.4.0.0:** the item page follows Jellyfin's theme. The three buttons appear once, in the header row, and the Reactions section is a summary of counts and avatars. Tested in Dark and Light at desktop and emulated phone widths.
 - **Steps 1 (polish) and 2 (reaction collections) are done**, also part of 1.4.0.0.
-- **Ready to release as 1.5.0.0:** step 2.5 (one Rate button), reactions only on media pages, and seasons counting toward their series in collections.
 - **Now:** testing 1.4.0.0 on a live server.
 - **Next:** step 3, the "How was it?" prompt.
 

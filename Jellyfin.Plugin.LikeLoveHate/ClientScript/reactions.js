@@ -788,11 +788,15 @@
             return;
         }
 
-        var itemId = (await resolveItem(rawId)).id;
+        var item = await resolveItem(rawId);
         await fetchSettings();
         if (osd.llhMounted !== rawId) return;
 
         removeButton();
+        // Live TV plays a channel or a guide program, neither of which lasts
+        if (!canReact(item)) return;
+
+        var itemId = item.id;
         addOsdButton(anchor, itemId);
         loadState(itemId);
     }
