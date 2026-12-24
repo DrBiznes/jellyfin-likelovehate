@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.5.1.0",
+        "changelog": "No Rate button on Live TV\n\n- Fixed: The Rate button no longer appears in the video player during Live TV. Channels and guide programs come and go, so a reaction to them could not be kept. Movies, shows and other library media are unchanged.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/DrBiznes/jellyfin-likelovehate/releases/download/v1.5.1.0/likelovehate_1.5.1.0.zip",
+        "checksum": "7eee4f34645c8d74488cd15c79514a43",
+        "timestamp": "2026-12-24T12:37:35Z"
+      },
+      {
         "version": "1.5.0.0",
         "changelog": "One Rate button\n\n- New: One Rate button replaces the three reaction buttons on item pages and in the video player. It shows your current reaction and opens a small picker with Love, Like and Hate. Choose your current reaction again to remove it.\n- New: The picker works with mouse, touch, keyboard and TV remote, and closes on Escape or Back. The player's controls stay visible while it is open.\n- Changed: Reactions appear only on media pages, not on people, artists, genres, studios or folders. Collections and playlists no longer show them either, unless you turn on \"Show reactions on collections and playlists\" in the plugin settings. Reactions already saved there are kept.\n- Fixed: Reacting to a season no longer adds the season to the plugin's collections as its own entry. Season reactions now count toward the show, as episode reactions already did. Existing collections are corrected when the server restarts.\n",
         "targetAbi": "12.4.0.0",
