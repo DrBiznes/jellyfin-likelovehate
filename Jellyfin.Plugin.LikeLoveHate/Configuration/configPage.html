@@ -3,102 +3,137 @@
 
 <head>
     <meta charset="utf-8">
-    <title>LikeLoveHate</title>
+    <title>Like Love Hate</title>
     <style>
+        .llh-config-page {
+            padding: 2em;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .llh-section {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 2em;
+            margin-bottom: 2em;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .llh-section h2 {
+            margin-top: 0;
+            margin-bottom: 1em;
+            font-size: 1.4em;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 0.5em;
+        }
+
         .llh-color-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 1.5em;
-            margin: 1.5em 0;
+            margin-bottom: 2em;
         }
 
         .llh-color-card {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 10px;
-            padding: 1.2em;
+            padding: 1.5em;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
         .llh-color-card label {
-            display: block;
             font-weight: 600;
-            font-size: 1em;
-            margin-bottom: 0.75em;
-            color: #fff;
+            margin-bottom: 1em;
+            display: block;
         }
 
-        .llh-color-row {
+        .llh-color-input-wrapper {
+            position: relative;
             display: flex;
             align-items: center;
-            gap: 0.75em;
-            justify-content: center;
+            gap: 1em;
         }
 
         .llh-color-input {
-            width: 48px;
-            height: 48px;
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            width: 50px;
+            height: 50px;
+            border: none;
             border-radius: 8px;
             cursor: pointer;
-            padding: 2px;
-            background: transparent;
-        }
-
-        .llh-color-input::-webkit-color-swatch-wrapper {
+            background: none;
             padding: 0;
         }
 
-        .llh-color-input::-webkit-color-swatch {
-            border: none;
-            border-radius: 5px;
-        }
-
         .llh-hex-input {
-            width: 90px;
-            padding: 0.4em 0.6em;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 6px;
+            width: 80px;
             background: rgba(0, 0, 0, 0.3);
-            color: #fff;
-            font-family: monospace;
-            font-size: 0.95em;
-            text-align: center;
-        }
-
-        .llh-color-preview {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            font-size: 1.2em;
-        }
-
-        .llh-section-title {
-            font-size: 1.15em;
-            font-weight: 600;
-            margin-top: 2em;
-            margin-bottom: 0.5em;
-            color: #fff;
-        }
-
-        .llh-reset-btn {
-            margin-top: 0.75em;
-            font-size: 0.85em;
-            opacity: 0.6;
-            cursor: pointer;
-            background: none;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #ccc;
-            padding: 0.3em 0.8em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 4px;
+            color: #fff;
+            padding: 0.5em;
+            text-align: center;
+            font-family: monospace;
         }
 
-        .llh-reset-btn:hover {
+        .llh-btn {
+            background: #00a4dc;
+            color: #fff;
+            border: none;
+            padding: 0.8em 1.5em;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .llh-btn:hover {
+            background: #008cc0;
+        }
+
+        .llh-btn-danger {
+            background: #c62828;
+        }
+
+        .llh-btn-danger:hover {
+            background: #b71c1c;
+        }
+
+        .llh-btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .llh-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .llh-actions-row {
+            display: flex;
+            gap: 1em;
+            align-items: center;
+            margin-top: 1em;
+        }
+
+        .llh-status-msg {
+            margin-left: 1em;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .llh-status-msg.visible {
             opacity: 1;
-            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .llh-status-error {
+            color: #ef5350;
+        }
+
+        .llh-status-success {
+            color: #66bb6a;
         }
     </style>
 </head>
@@ -107,337 +142,295 @@
     <div id="LikeLoveHateConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
         data-require="emby-input,emby-button,emby-checkbox">
         <div data-role="content">
-            <div class="content-primary">
-                <h1>LikeLoveHate Settings</h1>
+            <div class="content-primary llh-config-page">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2em;">
+                    <h1 style="margin: 0;">Like Love Hate</h1>
+                    <span style="opacity: 0.6; font-size: 0.9em;">v<span id="versionDisplay">...</span></span>
+                </div>
 
                 <form id="LikeLoveHateConfigForm">
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="EnableActivityLog" name="EnableActivityLog" type="checkbox" is="emby-checkbox" />
-                            <span>Log reactions to activity log</span>
-                        </label>
-                    </div>
-
-                    <div class="llh-section-title">Reaction Colors</div>
-                    <p style="color: rgba(255,255,255,0.6); margin-bottom: 1em; font-size: 0.9em;">
-                        Customize the highlight color for each reaction button. Changes apply to all users.
-                    </p>
-
-                    <div class="llh-color-grid">
-                        <div class="llh-color-card">
-                            <label>👍 Like</label>
-                            <div class="llh-color-row">
-                                <input id="LikeColor" type="color" class="llh-color-input" value="#4fc3f7" />
-                                <input id="LikeColorHex" type="text" class="llh-hex-input" value="#4fc3f7"
-                                    maxlength="7" />
-                            </div>
-                        </div>
-                        <div class="llh-color-card">
-                            <label>👍👍 Love</label>
-                            <div class="llh-color-row">
-                                <input id="LoveColor" type="color" class="llh-color-input" value="#e040fb" />
-                                <input id="LoveColorHex" type="text" class="llh-hex-input" value="#e040fb"
-                                    maxlength="7" />
-                            </div>
-                        </div>
-                        <div class="llh-color-card">
-                            <label>👎 Hate</label>
-                            <div class="llh-color-row">
-                                <input id="HateColor" type="color" class="llh-color-input" value="#ef5350" />
-                                <input id="HateColorHex" type="text" class="llh-hex-input" value="#ef5350"
-                                    maxlength="7" />
-                            </div>
+                    <div class="llh-section">
+                        <h2>General Settings</h2>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="EnableActivityLog" name="EnableActivityLog" type="checkbox"
+                                    is="emby-checkbox" />
+                                <span>Log reactions to activity log</span>
+                            </label>
                         </div>
                     </div>
 
-                    <div style="text-align: center;">
-                        <button type="button" class="llh-reset-btn" id="ResetColorsBtn">Reset to Defaults</button>
+                    <div class="llh-section">
+                        <h2>Visual Customization</h2>
+                        <div class="llh-color-grid">
+                            <div class="llh-color-card">
+                                <label>👍 Like</label>
+                                <div class="llh-color-input-wrapper">
+                                    <input id="LikeColor" type="color" class="llh-color-input" value="#4fc3f7" />
+                                    <input id="LikeColorHex" type="text" class="llh-hex-input" value="#4fc3f7"
+                                        maxlength="7" />
+                                </div>
+                            </div>
+                            <div class="llh-color-card">
+                                <label>👍👍 Love</label>
+                                <div class="llh-color-input-wrapper">
+                                    <input id="LoveColor" type="color" class="llh-color-input" value="#e040fb" />
+                                    <input id="LoveColorHex" type="text" class="llh-hex-input" value="#e040fb"
+                                        maxlength="7" />
+                                </div>
+                            </div>
+                            <div class="llh-color-card">
+                                <label>👎 Hate</label>
+                                <div class="llh-color-input-wrapper">
+                                    <input id="HateColor" type="color" class="llh-color-input" value="#ef5350" />
+                                    <input id="HateColorHex" type="text" class="llh-hex-input" value="#ef5350"
+                                        maxlength="7" />
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <button type="button" class="llh-btn llh-btn-secondary" id="ResetColorsBtn">Reset
+                                Defaults</button>
+                        </div>
                     </div>
 
-                    <div style="margin-top: 1.5em;">
-                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                            <span>Save</span>
+                    <div style="margin-bottom: 3em;">
+                        <button is="emby-button" type="submit" class="llh-btn raised button-submit block">
+                            <span>Save Configuration</span>
                         </button>
                     </div>
                 </form>
 
-                <div class="verticalSection" style="margin-top: 2em;">
-                    <h2>Export Data</h2>
-                    <p>Download all reactions as a JSON file.</p>
-                    <button is="emby-button" type="button" class="raised button-submit block" id="btnExport">
-                        Export Reactions (JSON)
-                    </button>
-                    <div id="exportResult" style="margin-top: 0.5em; font-weight: 500;"></div>
-                </div>
+                <div class="llh-section">
+                    <h2>Data Management</h2>
 
-                <div class="verticalSection" style="margin-top: 2em;">
-                    <h2>Import Data</h2>
-                    <p>Restore reactions from a JSON file. Existing reactions will be merged.</p>
-                    <div style="display: flex; gap: 1em; align-items: center;">
-                        <input type="file" id="importFile" accept=".json" style="flex: 1;" />
-                        <button is="emby-button" type="button" class="raised button-submit block" id="btnImport">
-                            Import
-                        </button>
+                    <div style="margin-bottom: 2em;">
+                        <h3 style="font-size: 1.1em; margin-bottom: 0.5em;">Export Data</h3>
+                        <p style="opacity: 0.7; margin-bottom: 1em;">Download a backup of all user reactions.</p>
+                        <div class="llh-actions-row">
+                            <button type="button" class="llh-btn llh-btn-secondary" id="btnExport">Export JSON</button>
+                            <span id="exportResult" class="llh-status-msg"></span>
+                        </div>
                     </div>
-                    <div id="importResult" style="margin-top: 0.5em; font-weight: 500;"></div>
-                </div>
 
-                <div class="verticalSection"
-                    style="margin-top: 3em; border-top: 1px solid rgba(255,0,0,0.2); padding-top: 1.5em;">
-                    <h2 style="color: #ef5350;">Danger Zone</h2>
-                    <p>Permanently delete all reactions from the database. This cannot be undone.</p>
-                    <button is="emby-button" type="button" class="raised button-submit block" id="btnWipe"
-                        style="background: #c62828 !important;">
-                        Wipe All Reactions
-                    </button>
-                    <div id="wipeResult" style="margin-top: 0.5em; font-weight: 500;"></div>
+                    <div style="margin-bottom: 2em;">
+                        <h3 style="font-size: 1.1em; margin-bottom: 0.5em;">Import Data</h3>
+                        <p style="opacity: 0.7; margin-bottom: 1em;">Restore reactions from a backup file.</p>
+                        <div class="llh-actions-row">
+                            <input type="file" id="importFile" accept=".json"
+                                style="background: rgba(255,255,255,0.05); padding: 0.5em; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);" />
+                            <button type="button" class="llh-btn llh-btn-secondary" id="btnImport">Import</button>
+                        </div>
+                        <div id="importResult" class="llh-status-msg" style="margin-left: 0; margin-top: 0.5em;"></div>
+                    </div>
+
+                    <div style="border-top: 1px solid rgba(255,0,0,0.3); padding-top: 2em; margin-top: 2em;">
+                        <h3 style="color: #ef5350; font-size: 1.1em; margin-bottom: 0.5em;">Danger Zone</h3>
+                        <p style="opacity: 0.7; margin-bottom: 1em;">Permanently delete ALL reaction data for ALL users.
+                        </p>
+                        <div class="llh-actions-row">
+                            <button type="button" class="llh-btn llh-btn-danger" id="btnWipe">Wipe All Database</button>
+                            <span id="wipeResult" class="llh-status-msg"></span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <script type="text/javascript">
-        var LikeLoveHateConfig = {
-            pluginUniqueId: 'a7b3c1d2-4e5f-6789-abcd-ef0123456789',
-            defaults: {
+        (function () {
+            var pluginUniqueId = 'a7b3c1d2-4e5f-6789-abcd-ef0123456789';
+            var defaults = {
                 LikeColor: '#4fc3f7',
                 LoveColor: '#e040fb',
                 HateColor: '#ef5350'
+            };
+
+            function showMsg(el, msg, type) {
+                el.textContent = msg;
+                el.className = 'llh-status-msg visible';
+                if (type === 'error') el.classList.add('llh-status-error');
+                else el.classList.add('llh-status-success');
+
+                setTimeout(function () {
+                    el.classList.remove('visible');
+                }, 5000);
             }
-        };
 
-        // Sync color picker <-> hex text input
-        function syncColorInputs(colorId) {
-            var picker = document.querySelector('#' + colorId);
-            var hex = document.querySelector('#' + colorId + 'Hex');
-            if (!picker || !hex) return;
+            function syncColor(id) {
+                var picker = document.querySelector('#' + id);
+                var hex = document.querySelector('#' + id + 'Hex');
 
-            picker.addEventListener('input', function () {
-                hex.value = picker.value;
+                picker.addEventListener('input', function () { hex.value = picker.value; });
+                hex.addEventListener('input', function () {
+                    if (/^#[0-9a-fA-F]{6}$/.test(hex.value)) picker.value = hex.value;
+                });
+            }
+            syncColor('LikeColor');
+            syncColor('LoveColor');
+            syncColor('HateColor');
+
+            document.querySelector('#ResetColorsBtn').addEventListener('click', function () {
+                ['Like', 'Love', 'Hate'].forEach(function (k) {
+                    var val = defaults[k + 'Color'];
+                    document.querySelector('#' + k + 'Color').value = val;
+                    document.querySelector('#' + k + 'ColorHex').value = val;
+                });
             });
 
-            hex.addEventListener('input', function () {
-                var val = hex.value;
-                if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-                    picker.value = val;
-                }
-            });
-        }
-
-        syncColorInputs('LikeColor');
-        syncColorInputs('LoveColor');
-        syncColorInputs('HateColor');
-
-        // Reset button
-        document.querySelector('#ResetColorsBtn').addEventListener('click', function () {
-            var d = LikeLoveHateConfig.defaults;
-            ['Like', 'Love', 'Hate'].forEach(function (name) {
-                var key = name + 'Color';
-                document.querySelector('#' + key).value = d[key];
-                document.querySelector('#' + key + 'Hex').value = d[key];
-            });
-        });
-
-        // Load config
-        document.querySelector('#LikeLoveHateConfigPage')
-            .addEventListener('pageshow', function () {
+            // Page Show / Load
+            document.querySelector('#LikeLoveHateConfigPage').addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(LikeLoveHateConfig.pluginUniqueId).then(function (config) {
+                ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
                     document.querySelector('#EnableActivityLog').checked = config.EnableActivityLog;
-
-                    ['Like', 'Love', 'Hate'].forEach(function (name) {
-                        var key = name + 'Color';
-                        var val = config[key] || LikeLoveHateConfig.defaults[key];
-                        document.querySelector('#' + key).value = val;
-                        document.querySelector('#' + key + 'Hex').value = val;
+                    ['Like', 'Love', 'Hate'].forEach(function (k) {
+                        var val = config[k + 'Color'] || defaults[k + 'Color'];
+                        document.querySelector('#' + k + 'Color').value = val;
+                        document.querySelector('#' + k + 'ColorHex').value = val;
                     });
 
                     Dashboard.hideLoadingMsg();
                 });
             });
 
-        // Save config
-        document.querySelector('#LikeLoveHateConfigForm')
-            .addEventListener('submit', function (e) {
+            // Save
+            document.querySelector('#LikeLoveHateConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(LikeLoveHateConfig.pluginUniqueId).then(function (config) {
+                ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
                     config.EnableActivityLog = document.querySelector('#EnableActivityLog').checked;
                     config.LikeColor = document.querySelector('#LikeColor').value;
                     config.LoveColor = document.querySelector('#LoveColor').value;
                     config.HateColor = document.querySelector('#HateColor').value;
 
-                    ApiClient.updatePluginConfiguration(LikeLoveHateConfig.pluginUniqueId, config).then(function (result) {
+                    ApiClient.updatePluginConfiguration(pluginUniqueId, config).then(function (result) {
+                        Dashboard.hideLoadingMsg();
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });
                 });
-
-                e.preventDefault();
                 return false;
             });
 
-        // Export handler (Auth-safe download)
-        document.querySelector('#btnExport').addEventListener('click', function () {
-            var btn = this;
-            var result = document.querySelector('#exportResult');
-            result.textContent = '';
+            // Export
+            document.querySelector('#btnExport').addEventListener('click', function () {
+                var res = document.querySelector('#exportResult');
+                Dashboard.showLoadingMsg();
 
-            btn.disabled = true;
-            Dashboard.showLoadingMsg();
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', ApiClient.getUrl('LikeLoveHate/Export'), true);
+                xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
+                xhr.responseType = 'blob'; // Important for file download
 
-            var xhr = new XMLHttpRequest();
-            xhr.open('GET', ApiClient.getUrl('LikeLoveHate/Export'), true);
-            xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
-            xhr.responseType = 'blob';
-
-            xhr.onload = function () {
-                Dashboard.hideLoadingMsg();
-                btn.disabled = false;
-
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    var blob = xhr.response;
-                    var url = window.URL.createObjectURL(blob);
-                    var a = document.createElement('a');
-                    a.style.display = 'none';
-                    a.href = url;
-                    a.download = 'reactions_export.json';
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                    result.textContent = 'Export started.';
-                    result.style.color = '#66bb6a';
-                } else {
-                    result.textContent = 'Export failed: ' + xhr.statusText;
-                    result.style.color = '#ef5350';
-                }
-            };
-
-            xhr.onerror = function () {
-                Dashboard.hideLoadingMsg();
-                btn.disabled = false;
-                result.textContent = 'Network error.';
-                result.style.color = '#ef5350';
-            };
-
-            xhr.send();
-        });
-
-        // Import handler
-        document.querySelector('#btnImport').addEventListener('click', function () {
-            var input = document.querySelector('#importFile');
-            var result = document.querySelector('#importResult');
-
-            if (!input.files || !input.files[0]) {
-                result.textContent = 'Please select a file first.';
-                result.style.color = '#ef5350';
-                return;
-            }
-
-            var file = input.files[0];
-            var formData = new FormData();
-            formData.append('file', file);
-
-            Dashboard.showLoadingMsg();
-            result.textContent = '';
-
-            var xhr = new XMLHttpRequest();
-            xhr.open('POST', ApiClient.getUrl('LikeLoveHate/Import'), true);
-            xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
-
-            xhr.onload = function () {
-                Dashboard.hideLoadingMsg();
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    var resp = JSON.parse(xhr.responseText);
-                    result.textContent = resp.message;
-                    result.style.color = '#66bb6a';
-                    input.value = ''; // Reset file input
-                } else {
-                    try {
-                        var resp = JSON.parse(xhr.responseText);
-                        result.textContent = 'Error: ' + (resp.message || xhr.statusText);
-                    } catch (e) {
-                        result.textContent = 'Error: ' + xhr.statusText;
+                xhr.onload = function () {
+                    Dashboard.hideLoadingMsg();
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        var blob = xhr.response;
+                        var link = document.createElement('a');
+                        link.href = window.URL.createObjectURL(blob);
+                        link.download = "LikeLoveHate_Reactions.json";
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        showMsg(res, 'Export successful', 'success');
+                    } else {
+                        showMsg(res, 'Export failed: ' + xhr.status, 'error');
                     }
-                    result.style.color = '#ef5350';
+                };
+                xhr.onerror = function () {
+                    Dashboard.hideLoadingMsg();
+                    showMsg(res, 'Network error', 'error');
+                };
+                xhr.send();
+            });
+
+            // Import
+            document.querySelector('#btnImport').addEventListener('click', function () {
+                var input = document.querySelector('#importFile');
+                var res = document.querySelector('#importResult');
+                if (!input.files.length) {
+                    showMsg(res, 'Please select a file first', 'error');
+                    return;
                 }
-            };
 
-            xhr.onerror = function () {
-                Dashboard.hideLoadingMsg();
-                result.textContent = 'Network error occurred.';
-                result.style.color = '#ef5350';
-            };
+                Dashboard.showLoadingMsg();
+                var formData = new FormData();
+                formData.append('file', input.files[0]);
 
-            xhr.send(formData);
-        });
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', ApiClient.getUrl('LikeLoveHate/Import'), true);
+                xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
 
-        // Wipe handler (2-step confirm)
-        var wipeConfirmTimer = null;
-        var wipeStep = 0; // 0=Normal, 1=Confirming
+                xhr.onload = function () {
+                    Dashboard.hideLoadingMsg();
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            var json = JSON.parse(xhr.responseText);
+                            showMsg(res, json.message || 'Import successful', 'success');
+                        } catch (e) { showMsg(res, 'Import successful', 'success'); }
+                        input.value = '';
+                    } else {
+                        showMsg(res, 'Import failed: ' + xhr.status, 'error');
+                    }
+                };
+                xhr.onerror = function () {
+                    Dashboard.hideLoadingMsg();
+                    showMsg(res, 'Network error', 'error');
+                };
+                xhr.send(formData);
+            });
 
-        document.querySelector('#btnWipe').addEventListener('click', function () {
-            var btn = this;
-            var result = document.querySelector('#wipeResult');
+            // Wipe
+            var wipeStep = 0;
+            var wipeTimer;
+            document.querySelector('#btnWipe').addEventListener('click', function () {
+                var btn = this;
+                var res = document.querySelector('#wipeResult');
 
-            if (wipeStep === 0) {
-                // Step 1: Request confirmation
-                wipeStep = 1;
-                btn.textContent = 'Click again to CONFIRM wipe';
-                btn.style.background = '#d32f2f'; // Brighter red
-                btn.style.border = '2px solid #ffeba0';
+                if (wipeStep === 0) {
+                    wipeStep = 1;
+                    var origText = btn.textContent;
+                    btn.textContent = 'CONFIRM WIPE?';
+                    btn.style.background = '#d50000';
+                    btn.classList.add('confirming');
 
-                // Reset after 3 seconds if not clicked
-                if (wipeConfirmTimer) clearTimeout(wipeConfirmTimer);
-                wipeConfirmTimer = setTimeout(function () {
+                    wipeTimer = setTimeout(function () {
+                        wipeStep = 0;
+                        btn.textContent = origText;
+                        btn.style.background = '';
+                        btn.classList.remove('confirming');
+                    }, 3000);
+                } else {
+                    clearTimeout(wipeTimer);
                     wipeStep = 0;
-                    btn.textContent = 'Wipe All Reactions';
-                    btn.style.background = '#c62828';
-                    btn.style.border = '';
-                }, 3000);
-                return;
-            }
+                    btn.textContent = 'Wiping...';
+                    Dashboard.showLoadingMsg();
 
-            // Step 2: Execute
-            if (wipeConfirmTimer) clearTimeout(wipeConfirmTimer);
-            wipeStep = 0; // Reset
-            btn.textContent = 'Wiping...';
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('DELETE', ApiClient.getUrl('LikeLoveHate/Wipe'), true);
+                    xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
 
-            Dashboard.showLoadingMsg();
-            result.textContent = '';
+                    xhr.onload = function () {
+                        Dashboard.hideLoadingMsg();
+                        btn.textContent = 'Wipe All Database';
+                        btn.style.background = '';
 
-            var xhr = new XMLHttpRequest();
-            xhr.open('DELETE', ApiClient.getUrl('LikeLoveHate/Wipe'), true);
-            xhr.setRequestHeader('X-Emby-Token', ApiClient.accessToken());
-
-            xhr.onload = function () {
-                Dashboard.hideLoadingMsg();
-                btn.textContent = 'Wipe All Reactions';
-                btn.style.background = '#c62828';
-                btn.style.border = '';
-
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    var resp = JSON.parse(xhr.responseText);
-                    result.textContent = resp.message;
-                    result.style.color = '#66bb6a';
-                } else {
-                    try {
-                        var resp = JSON.parse(xhr.responseText);
-                        result.textContent = 'Error: ' + (resp.message || xhr.statusText);
-                    } catch (e) {
-                        result.textContent = 'Error: ' + xhr.statusText;
-                    }
-                    result.style.color = '#ef5350';
+                        if (xhr.status >= 200 && xhr.status < 300) {
+                            showMsg(res, 'Database wiped successfully', 'success');
+                        } else {
+                            showMsg(res, 'Wipe failed: ' + xhr.status, 'error');
+                        }
+                    };
+                    xhr.onerror = function () {
+                        Dashboard.hideLoadingMsg();
+                        btn.textContent = 'Wipe All Database';
+                        btn.style.background = '';
+                        showMsg(res, 'Network error', 'error');
+                    };
+                    xhr.send();
                 }
-            };
-
-            xhr.onerror = function () {
-                Dashboard.hideLoadingMsg();
-                btn.textContent = 'Wipe All Reactions';
-                result.textContent = 'Network error occurred.';
-                result.style.color = '#ef5350';
-            };
-
-            xhr.send();
-        });
+            });
+        })();
     </script>
 </body>
 

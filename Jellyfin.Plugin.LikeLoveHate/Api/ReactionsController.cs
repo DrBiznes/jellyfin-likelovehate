@@ -285,6 +285,7 @@ public class ReactionsController : ControllerBase
 
     /// <summary>
     /// Serves the client-side reactions script from embedded resources.
+    /// Concatenates api.js, ui.js, and main.js.
     /// </summary>
     /// <returns>JavaScript content.</returns>
     [HttpGet("ClientScript")]
@@ -297,19 +298,38 @@ public class ReactionsController : ControllerBase
         try
         {
             var assembly = Assembly.GetExecutingAssembly();
-            var resourceName = "Jellyfin.Plugin.LikeLoveHate.ClientScript.reactions.js";
-
-            using Stream? stream = assembly.GetManifestResourceStream(resourceName);
-            if (stream == null)
+            var scriptFiles = new[]
             {
-                _logger.LogWarning("LikeLoveHate: Embedded resource {Resource} not found", resourceName);
-                return NotFound("Client script not found");
+                "Jellyfin.Plugin.LikeLoveHate.ClientScript.api.js",
+                "Jellyfin.Plugin.LikeLoveHate.ClientScript.ui.js",
+                "Jellyfin.Plugin.LikeLoveHate.ClientScript.main.js"
+            };
+
+            var scriptBuilder = new System.Text.StringBuilder();
+
+            foreach (var resourceName in scriptFiles)
+            {
+                using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+                if (stream == null)
+                {
+                    _logger.LogWarning("LikeLoveHate: Embedded resource {Resource} not found", resourceName);
+                    continue;
+                }
+
+                using StreamReader reader = new StreamReader(stream);
+                scriptBuilder.AppendLine($"// --- {resourceName} ---");
+                scriptBuilder.AppendLine(reader.ReadToEnd());
+                scriptBuilder.AppendLine();
             }
 
-            using StreamReader reader = new StreamReader(stream);
-            var script = reader.ReadToEnd();
+            if (scriptBuilder.Length == 0)
+            {
+                // Fallback for dev/debugging if files are missing or names are wrong
+                 _logger.LogWarning("LikeLoveHate: No client scripts founds");
+                return NotFound("Client scripts not found");
+            }
 
-            return Content(script, "application/javascript");
+            return Content(scriptBuilder.ToString(), "application/javascript");
         }
         catch (Exception ex)
         {
